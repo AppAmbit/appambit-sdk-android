@@ -34,11 +34,7 @@ public class CrashHandler implements Thread.UncaughtExceptionHandler {
     @Override
     public void uncaughtException(@NonNull Thread thread, @NonNull Throwable throwable) {
         try {
-            Exception exception = (throwable instanceof Exception)
-                    ? (Exception) throwable
-                    : new Exception(throwable);
-
-            ExceptionInfo exceptionInfo = ExceptionInfo.fromException(context, exception);
+            ExceptionInfo exceptionInfo = ExceptionInfo.fromThrowable(context, throwable);
 
             if(!Analytics.isManualSessionEnabled()) {
                 SessionManager.saveEndSession();

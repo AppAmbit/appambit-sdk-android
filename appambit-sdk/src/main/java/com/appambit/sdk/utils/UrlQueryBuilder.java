@@ -13,6 +13,15 @@ public final class UrlQueryBuilder {
     private UrlQueryBuilder() {}
 
     public static String append(String path, @Nullable Map<String, String> query) {
+        return append(path, query, false);
+    }
+
+    /** Keeps [ ] literal in parameter names: the CMS ignores percent-encoded filter keys. */
+    public static String appendWithBracketKeys(String path, @Nullable Map<String, String> query) {
+        return append(path, query, true);
+    }
+
+    private static String append(String path, @Nullable Map<String, String> query, boolean literalBracketKeys) {
         if (query == null || query.isEmpty()) return path;
 
         List<String> keys = new ArrayList<>(query.keySet());
@@ -23,7 +32,11 @@ public final class UrlQueryBuilder {
         for (String key : keys) {
             if (key == null || query.get(key) == null) continue;
             if (!first) result.append('&');
-            result.append(encode(key)).append('=').append(encode(query.get(key)));
+            String encodedKey = encode(key);
+            if (literalBracketKeys) {
+                encodedKey = encodedKey.replace("%5B", "[").replace("%5D", "]");
+            }
+            result.append(encodedKey).append('=').append(encode(query.get(key)));
             first = false;
         }
         return first ? path : result.toString();

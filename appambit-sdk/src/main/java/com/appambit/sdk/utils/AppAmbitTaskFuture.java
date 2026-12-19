@@ -2,12 +2,15 @@ package com.appambit.sdk.utils;
 
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 public class AppAmbitTaskFuture<T> {
+
+    private static final String TAG = "AppAmbitTaskFuture";
 
     private final CountDownLatch mCountDownLatch = new CountDownLatch(1);
     private final Handler mHandler = new Handler(Looper.getMainLooper());
@@ -74,6 +77,10 @@ public class AppAmbitTaskFuture<T> {
 
         mCountDownLatch.countDown();
 
+        if (errorCallbacks.isEmpty()) {
+            logUnhandled(throwable);
+        }
+
         for (ErrorCallback cb : errorCallbacks) {
             mHandler.post(() -> cb.onError(throwable));
         }
@@ -106,6 +113,13 @@ public class AppAmbitTaskFuture<T> {
 
     public boolean isFailed() {
         return isDone() && error != null;
+    }
+
+    private static void logUnhandled(Throwable throwable) {
+        try {
+            Log.w(TAG, "Task failed with no onError callback registered yet: " + throwable);
+        } catch (RuntimeException ignored) {
+        }
     }
 
     private static void assertBlockingAllowed() {

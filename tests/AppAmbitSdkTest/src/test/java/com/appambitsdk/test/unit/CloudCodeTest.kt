@@ -130,14 +130,14 @@ class CloudCodeTest {
     }
 
     @Test
-    fun `CMS endpoint uses the same encoded sorted query contract`() {
+    fun `CMS endpoint sorts and encodes the query but keeps filter brackets literal`() {
         val endpoint = CmsEndpoint(
             "posts",
             linkedMapOf("space key" to "hello world", "filter[title]" to "a+b")
         )
 
         assertEquals(
-            "/posts?filter%5Btitle%5D=a%2Bb&space%20key=hello%20world",
+            "/posts?filter[title]=a%2Bb&space%20key=hello%20world",
             endpoint.url
         )
     }

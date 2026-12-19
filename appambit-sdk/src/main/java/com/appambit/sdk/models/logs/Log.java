@@ -76,7 +76,9 @@ public class Log {
     }
 
     public void setStackTrace(String stackTrace) {
-        this.stackTrace = stackTrace;
+        this.stackTrace = stackTrace != null && stackTrace.length() > AppConstants.STACK_TRACE_MAX_CHARACTERS
+                ? stackTrace.substring(0, AppConstants.STACK_TRACE_MAX_CHARACTERS)
+                : stackTrace;
     }
 
     public Map<String, String> getContext() {

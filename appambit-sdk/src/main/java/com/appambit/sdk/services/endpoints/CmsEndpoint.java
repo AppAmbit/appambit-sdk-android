@@ -27,7 +27,7 @@ public class CmsEndpoint extends BaseEndpoint implements IEndpoint {
     }
 
     private static String buildUrl(String path, Map<String, String> queryParams) {
-        return UrlQueryBuilder.append(path, queryParams);
+        return UrlQueryBuilder.appendWithBracketKeys(path, queryParams);
     }
 
     @Override
