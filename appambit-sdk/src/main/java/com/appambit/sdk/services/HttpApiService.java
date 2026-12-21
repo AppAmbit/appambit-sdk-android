@@ -1,7 +1,6 @@
 package com.appambit.sdk.services;
 
 import android.content.Context;
-import android.util.Log;
 
 import androidx.annotation.NonNull;
 
@@ -18,6 +17,7 @@ import com.appambit.sdk.services.interfaces.HttpTransport;
 import com.appambit.sdk.services.interfaces.HttpTransportCredentials;
 import com.appambit.sdk.services.interfaces.HttpTransportResponse;
 import com.appambit.sdk.services.interfaces.IEndpoint;
+import com.appambit.sdk.utils.AppAmbitLogger;
 import com.appambit.sdk.utils.AppAmbitTaskFuture;
 import com.appambit.sdk.utils.JsonDeserializer;
 
@@ -118,7 +118,7 @@ public class HttpApiService implements ApiService, HttpTransport, HttpTransportC
             if (isNetworkError(raw.getError())) {
                 return ApiResult.fail(ApiErrorType.NetworkUnavailable, "No internet available");
             }
-            Log.e(TAG, "HTTP request failed", raw.getError());
+            AppAmbitLogger.e(TAG, "HTTP request failed", raw.getError());
             return ApiResult.fail(ApiErrorType.Unknown, "Unexpected error");
         }
 
@@ -138,7 +138,7 @@ public class HttpApiService implements ApiService, HttpTransport, HttpTransportC
                                 : "Request returned 401");
             }
 
-            Log.w(TAG, "401 Unauthorized. Need to renew token.");
+            AppAmbitLogger.w(TAG, "401 Unauthorized. Need to renew token.");
             ApiErrorType renewalResult = renewTokenForRetry();
             if (renewalResult != ApiErrorType.None) {
                 return handleFailedRenewalResult(renewalResult);
@@ -160,7 +160,7 @@ public class HttpApiService implements ApiService, HttpTransport, HttpTransportC
         try {
             return ApiResult.success(JsonDeserializer.deserializeFromJSONResponse(body, clazz));
         } catch (Exception error) {
-            Log.e(TAG, "Unable to decode HTTP response", error);
+            AppAmbitLogger.e(TAG, "Unable to decode HTTP response", error);
             return ApiResult.fail(ApiErrorType.Unknown, "Unexpected error");
         }
     }
@@ -191,10 +191,10 @@ public class HttpApiService implements ApiService, HttpTransport, HttpTransportC
 
     private <T> ApiResult<T> handleFailedRenewalResult(ApiErrorType result) {
         if (result == ApiErrorType.NetworkUnavailable) {
-            Log.w(TAG, "Cannot retry request: no internet after token renewal");
+            AppAmbitLogger.w(TAG, "Cannot retry request: no internet after token renewal");
             return ApiResult.fail(ApiErrorType.NetworkUnavailable, "No internet after token renewal");
         }
-        Log.w(TAG, "Could not renew token. Cleaning up");
+        AppAmbitLogger.w(TAG, "Could not renew token. Cleaning up");
         clearToken();
         return ApiResult.fail(result, "Token renewal failed");
     }
@@ -285,7 +285,7 @@ public class HttpApiService implements ApiService, HttpTransport, HttpTransportC
             tokenLock.lock();
             try {
                 if (tokenGeneration != renewalGeneration) {
-                    Log.w(TAG, "Discarding stale token refresh result");
+                    AppAmbitLogger.w(TAG, "Discarding stale token refresh result");
                     return ApiErrorType.Unknown;
                 }
 
@@ -295,7 +295,7 @@ public class HttpApiService implements ApiService, HttpTransport, HttpTransportC
                         && response.data.getToken() != null
                         && !response.data.getToken().trim().isEmpty()) {
                     token = response.data.getToken();
-                    Log.d(TAG, "Token renewed successfully");
+                    AppAmbitLogger.d(TAG, "Token renewed successfully");
                     return ApiErrorType.None;
                 }
                 token = null;
@@ -330,7 +330,7 @@ public class HttpApiService implements ApiService, HttpTransport, HttpTransportC
             if (value == null || value.trim().isEmpty()) {
                 token = null;
                 tokenGeneration++;
-                Log.d(TAG, "Token invalidated locally");
+                AppAmbitLogger.d(TAG, "Token invalidated locally");
             } else {
                 token = value;
                 tokenGeneration++;
@@ -354,7 +354,7 @@ public class HttpApiService implements ApiService, HttpTransport, HttpTransportC
             @NonNull HttpTransport.Callback callback) {
         long deadlineNanos = System.nanoTime() + timeoutMillis * 1_000_000L;
         if (requiresConsumerToken(endpoint) && isTokenMissing()) {
-            Log.d(TAG, "Raw request requires token refresh before sending: " + endpoint.getUrl());
+            AppAmbitLogger.d(TAG, "Raw request requires token refresh before sending: " + endpoint.getUrl());
             requestTokenThenExecute(endpoint, deadlineNanos, callback);
             return;
         }
@@ -383,11 +383,11 @@ public class HttpApiService implements ApiService, HttpTransport, HttpTransportC
                 return;
             }
 
-            Log.w(TAG, "Raw request returned 401; refreshing token for one retry: " + endpoint.getUrl());
+            AppAmbitLogger.w(TAG, "Raw request returned 401; refreshing token for one retry: " + endpoint.getUrl());
             AppAmbitTaskFuture<ApiErrorType> renewal = GetNewToken();
             renewal.then(result -> {
                 if (result == ApiErrorType.None) {
-                    Log.d(TAG, "Retrying raw request after token refresh: " + endpoint.getUrl());
+                    AppAmbitLogger.d(TAG, "Retrying raw request after token refresh: " + endpoint.getUrl());
                     executeRawWithExistingToken(endpoint, deadlineNanos, callback, false);
                 } else {
                     callback.onComplete(response);
@@ -401,10 +401,10 @@ public class HttpApiService implements ApiService, HttpTransport, HttpTransportC
             @NonNull IEndpoint endpoint,
             long deadlineNanos,
             @NonNull HttpTransport.Callback callback) {
-        Log.d(TAG, "Waiting for token refresh before raw request: " + endpoint.getUrl());
+        AppAmbitLogger.d(TAG, "Waiting for token refresh before raw request: " + endpoint.getUrl());
         AppAmbitTaskFuture<ApiErrorType> renewal = GetNewToken();
         renewal.then(result -> {
-            Log.d(TAG, "Raw request token refresh completed: " + result);
+            AppAmbitLogger.d(TAG, "Raw request token refresh completed: " + result);
             if (result == ApiErrorType.None) {
                 executeRawWithExistingToken(endpoint, deadlineNanos, callback, true);
             } else {

@@ -1,5 +1,25 @@
 ___
 
+## Version 1.2.3
+
+### AppAmbit
+
+* **[Fix]** CMS filters (`equals`, `inList`, `greaterThan`, `startsWith`, …) are applied again. Filter keys were sent with encoded brackets (`filter%5Btitle%5D`), which the CMS ignored, so every query returned all entries.
+* **[Fix]** SDK logs are printed only when the app is debuggable. Release builds no longer print request URLs, server responses (including the app key) or crash payloads to Logcat.
+* **[Fix]** A stack trace longer than 65,535 characters (typical of a `StackOverflowError`) no longer makes the backend reject the whole log batch and block every later upload; stack traces are now capped at that length.
+* **[Fix]** Uncaught `Error`s (`OutOfMemoryError`, `StackOverflowError`, `AssertionError`, …) are reported with their own type and stack frames instead of all being grouped under `com.appambit.sdk.CrashHandler`.
+* **[Fix]** Crashes and errors now report the real file name of the top stack frame instead of `[Ljava.lang.StackTraceElement;`.
+* **[Fix]** Logging an exception with an empty stack trace no longer crashes the SDK.
+* **[Fix]** A task that fails before an `onError` callback is registered now logs a warning instead of failing silently.
+* **[Improved]** Crash and error stack traces now start with the error type and message, for example `java.lang.AssertionError: total must be positive`. Errors are still grouped the same way.
+
+### AppAmbit Push Notifications
+
+* **[Fix]** Notification service extensions declared in the manifest are no longer removed by R8 in minified apps.
+* **[Fix]** Push logs are printed only when the app is debuggable.
+
+___
+
 ## Version 1.2.2
 
 ### AppAmbit

@@ -6,7 +6,6 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
-import android.util.Log;
 
 import androidx.activity.ComponentActivity;
 import androidx.annotation.NonNull;
@@ -118,34 +117,35 @@ public final class PushKernel {
     }
 
     public static void start(@NonNull Context context) {
+        PushLogger.init(context);
         if (isStarted) {
-            Log.d(TAG, "PushKernel already started.");
+            PushLogger.d(TAG, "PushKernel already started.");
             return;
         }
 
         try {
             FirebaseApp.initializeApp(context.getApplicationContext());
         } catch (IllegalStateException e) {
-            Log.i(TAG, "FirebaseApp already initialized.");
+            PushLogger.i(TAG, "FirebaseApp already initialized.");
         }
 
         if (FirebaseApp.getApps(context).isEmpty()) {
-            Log.e(TAG, "FirebaseApp not initialized. Please ensure your google-services.json is correctly configured.");
+            PushLogger.e(TAG, "FirebaseApp not initialized. Please ensure your google-services.json is correctly configured.");
             return;
         }
 
-        Log.d(TAG, "PushKernel started successfully.");
+        PushLogger.d(TAG, "PushKernel started successfully.");
         isStarted = true;
 
         if (isNotificationsEnabled(context)) {
             fetchToken();
         } else {
-            Log.d(TAG, "Notifications are disabled by user. Skipping token fetch.");
+            PushLogger.d(TAG, "Notifications are disabled by user. Skipping token fetch.");
         }
     }
 
     public static void setNotificationsEnabled(@NonNull Context context, boolean enabled) {
-        Log.d(TAG, "Setting notifications enabled status to: " + enabled);
+        PushLogger.d(TAG, "Setting notifications enabled status to: " + enabled);
         getPrefs(context).edit().putBoolean(KEY_NOTIFICATIONS_ENABLED, enabled).apply();
 
         if (enabled) {
@@ -195,7 +195,7 @@ public final class PushKernel {
     private static void fetchToken() {
         FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task -> {
             if (!task.isSuccessful()) {
-                Log.w(TAG, "Fetching FCM registration token failed.", task.getException());
+                PushLogger.w(TAG, "Fetching FCM registration token failed.", task.getException());
                 return;
             }
             String token = task.getResult();
@@ -210,7 +210,7 @@ public final class PushKernel {
             return;
         }
         currentToken = token;
-        Log.d(TAG, "New FCM Token received.");
+        PushLogger.d(TAG, "New FCM Token received.");
         if (tokenListener != null) {
             tokenListener.onNewToken(token);
         }
@@ -237,7 +237,7 @@ public final class PushKernel {
         }
 
         AppAmbitNotification notification = new AppAmbitNotification(title, body, color, icon, imageUrl, data);
-        Log.d(TAG, "Notification opened by user. Title: " + title);
+        PushLogger.d(TAG, "Notification opened by user. Title: " + title);
 
         OpenedNotificationListener listener = openedNotificationListener;
         if (listener != null) {
