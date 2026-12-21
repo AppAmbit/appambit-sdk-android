@@ -4,7 +4,6 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.text.TextUtils;
-import android.util.Log;
 
 public class NotificationOpenedReceiver extends BroadcastReceiver {
 
@@ -12,6 +11,7 @@ public class NotificationOpenedReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
+        PushLogger.init(context);
         if (intent == null) return;
 
         PushKernel.handleNotificationOpened(context, intent);
@@ -26,7 +26,7 @@ public class NotificationOpenedReceiver extends BroadcastReceiver {
         }
 
         if (launch == null) {
-            Log.w(TAG, "No launch intent found for package; cannot open app.");
+            PushLogger.w(TAG, "No launch intent found for package; cannot open app.");
             return;
         }
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK

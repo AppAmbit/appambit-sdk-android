@@ -1,7 +1,5 @@
 package com.appambit.sdk;
 
-import android.util.Log;
-
 import androidx.annotation.Nullable;
 
 import com.appambit.sdk.enums.ApiErrorType;
@@ -11,6 +9,7 @@ import com.appambit.sdk.services.endpoints.RemoteConfigEndpoint;
 import com.appambit.sdk.services.interfaces.ApiService;
 import com.appambit.sdk.services.interfaces.AppInfoService;
 import com.appambit.sdk.services.interfaces.Storable;
+import com.appambit.sdk.utils.AppAmbitLogger;
 import com.appambit.sdk.utils.AppAmbitTaskFuture;
 
 import java.util.concurrent.ExecutorService;
@@ -62,33 +61,33 @@ public class RemoteConfig {
         } else {
             BreadcrumbManager.streamCrashSessionsOnly = false;
         }
-        Log.d(TAG, "applyCachedConfigToBreadcrumbManager: streamCrashSessionsOnly=" + BreadcrumbManager.streamCrashSessionsOnly);
+        AppAmbitLogger.d(TAG, "applyCachedConfigToBreadcrumbManager: streamCrashSessionsOnly=" + BreadcrumbManager.streamCrashSessionsOnly);
     }
 
     public static AppAmbitTaskFuture<Boolean> fetchAndStoreConfig() {
         final AppAmbitTaskFuture<Boolean> future = new AppAmbitTaskFuture<>();
 
         if (!isEnable) {
-            Log.d(TAG, "RemoteConfig: fetchAndStoreConfig skipped -> !isEnable");
+            AppAmbitLogger.d(TAG, "RemoteConfig: fetchAndStoreConfig skipped -> !isEnable");
             future.complete(false);
             return future;
         }
 
         if (isFetchCompleted) {
-            Log.d(TAG, "RemoteConfig: fetchAndStoreConfig skipped -> isFetchCompleted");
+            AppAmbitLogger.d(TAG, "RemoteConfig: fetchAndStoreConfig skipped -> isFetchCompleted");
             future.complete(false);
             return future;
         }
 
         if (mExecutorService == null || mApiService == null) {
-            Log.d(TAG, "No initialized services");
+            AppAmbitLogger.d(TAG, "No initialized services");
             future.complete(false);
             return future;
         }
 
         synchronized (FETCH_LOCK) {
             if (isFetching) {
-                Log.d(TAG, "RemoteConfig: fetch in progress, queuing future");
+                AppAmbitLogger.d(TAG, "RemoteConfig: fetch in progress, queuing future");
                 pendingFutures.add(future);
                 return future;
             }
@@ -137,14 +136,14 @@ public class RemoteConfig {
                         BreadcrumbManager.streamCrashSessionsOnly = false;
                     }
 
-                    Log.d(TAG, "RemoteConfig: Fetch succeeded, streamCrashSessionsOnly = " + BreadcrumbManager.streamCrashSessionsOnly);
+                    AppAmbitLogger.d(TAG, "RemoteConfig: Fetch succeeded, streamCrashSessionsOnly = " + BreadcrumbManager.streamCrashSessionsOnly);
                     completePendingFutures(true, null);
                 } else {
-                    Log.d(TAG, "RemoteConfig: Fetch failed: " + result.errorType);
+                    AppAmbitLogger.d(TAG, "RemoteConfig: Fetch failed: " + result.errorType);
                     completePendingFutures(false, null);
                 }
             } catch (Exception e) {
-                Log.e(TAG, "fetchAndStoreConfig error", e);
+                AppAmbitLogger.e(TAG, "fetchAndStoreConfig error", e);
                 completePendingFutures(false, e);
             }
         });
@@ -198,7 +197,7 @@ public class RemoteConfig {
             try {
                 return Long.parseLong((String) value);
             } catch (NumberFormatException ignored) {
-                Log.e(TAG, "Error: Long number couldn't be parsed");
+                AppAmbitLogger.e(TAG, "Error: Long number couldn't be parsed");
             }
         }
         return 0;
@@ -213,7 +212,7 @@ public class RemoteConfig {
             try {
                 return Double.parseDouble((String) value);
             } catch (NumberFormatException ignored) {
-                Log.e(TAG, "Error: Double number couldn't be parsed");
+                AppAmbitLogger.e(TAG, "Error: Double number couldn't be parsed");
             }
         }
         return 0.0;

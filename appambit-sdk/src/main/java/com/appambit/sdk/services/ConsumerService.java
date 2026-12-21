@@ -1,7 +1,5 @@
 package com.appambit.sdk.services;
 
-import android.util.Log;
-
 import com.appambit.sdk.ServiceLocator;
 import com.appambit.sdk.enums.ApiErrorType;
 import com.appambit.sdk.models.app.Consumer;
@@ -13,6 +11,7 @@ import com.appambit.sdk.services.endpoints.UpdateConsumerEndpoint;
 import com.appambit.sdk.services.interfaces.ApiService;
 import com.appambit.sdk.services.interfaces.AppInfoService;
 import com.appambit.sdk.services.interfaces.Storable;
+import com.appambit.sdk.utils.AppAmbitLogger;
 import com.appambit.sdk.utils.AppAmbitTaskFuture;
 import com.appambit.sdk.utils.StringUtils;
 
@@ -80,7 +79,7 @@ public class ConsumerService {
 
     public static void updateAppKeyIfNeeded(String appKey) {
         if (mStorageService == null) {
-            Log.d(TAG, "updateAppKeyIfNeeded: mStorageService is null, skipping.");
+            AppAmbitLogger.d(TAG, "updateAppKeyIfNeeded: mStorageService is null, skipping.");
             return;
         }
 
@@ -131,7 +130,7 @@ public class ConsumerService {
                             mApiService.setToken(data.getToken());
                         }
                     } catch (Exception ex) {
-                        Log.d(TAG, "Error getting token: " + ex.getMessage());
+                        AppAmbitLogger.d(TAG, "Error getting token: " + ex.getMessage());
                     }
                     promise.complete(ApiErrorType.None);
                 } else {
@@ -146,7 +145,7 @@ public class ConsumerService {
 
     public static void updateConsumer(String deviceToken, Boolean pushEnabled) {
         if (mStorageService == null || mApiService == null) {
-            Log.e(TAG, "Cannot update consumer, services not initialized.");
+            AppAmbitLogger.e(TAG, "Cannot update consumer, services not initialized.");
             return;
         }
 
@@ -159,7 +158,7 @@ public class ConsumerService {
 
         String consumerId = mStorageService.getConsumerId();
         if (StringUtils.isNullOrBlank(consumerId)) {
-            Log.w(TAG, "Cannot update consumer, consumerId is missing.");
+            AppAmbitLogger.w(TAG, "Cannot update consumer, consumerId is missing.");
             return;
         }
 
@@ -167,7 +166,7 @@ public class ConsumerService {
         Boolean storedPushEnabled = mStorageService.getPushEnabled();
 
         if (StringUtils.isNullOrBlank(storedToken)) {
-            Log.d(TAG, "No push-related data to sync. Skipping consumer update.");
+            AppAmbitLogger.d(TAG, "No push-related data to sync. Skipping consumer update.");
             return;
         }
 
@@ -182,13 +181,13 @@ public class ConsumerService {
             try {
                 ApiResult<String> result = mApiService.executeRequest(endpoint, String.class);
                 if (result != null && result.errorType == ApiErrorType.None) {
-                    Log.d(TAG, "Consumer update request sent.");
+                    AppAmbitLogger.d(TAG, "Consumer update request sent.");
                 } else {
                     ApiErrorType errorType = result != null ? result.errorType : ApiErrorType.Unknown;
-                    Log.w(TAG, "Consumer update request failed: " + errorType);
+                    AppAmbitLogger.w(TAG, "Consumer update request failed: " + errorType);
                 }
             } catch (Exception e) {
-                Log.e(TAG, "Failed to send consumer update request.", e);
+                AppAmbitLogger.e(TAG, "Failed to send consumer update request.", e);
             }
         });
     }

@@ -29,6 +29,7 @@ import com.appambit.sdk.services.interfaces.ApiService
 import com.appambit.sdk.services.interfaces.AppInfoService
 import com.appambit.sdk.services.interfaces.IEndpoint
 import com.appambit.sdk.services.interfaces.Storable
+import com.appambit.sdk.utils.AppAmbitLogger
 import com.appambit.sdk.utils.AppAmbitTaskFuture
 import com.appambit.sdk.utils.DateUtils
 import io.mockk.MockKAnnotations
@@ -343,11 +344,16 @@ class CrashesTest {
 
     @Test
     fun `failed task without onError is logged and still reaches a late onError`() {
+        setStaticField(AppAmbitLogger::class.java, "enabled", true)
         val future = AppAmbitTaskFuture<String>()
         var received: Throwable? = null
 
-        future.fail(IllegalStateException("nobody listening"))
-        future.onError { received = it }
+        try {
+            future.fail(IllegalStateException("nobody listening"))
+            future.onError { received = it }
+        } finally {
+            setStaticField(AppAmbitLogger::class.java, "enabled", false)
+        }
 
         io.mockk.verify { Log.w("AppAmbitTaskFuture", match<String> { it.contains("nobody listening") }) }
         assertEquals("nobody listening", received?.message)

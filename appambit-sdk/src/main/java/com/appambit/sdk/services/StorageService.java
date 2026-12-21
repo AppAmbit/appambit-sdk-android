@@ -8,7 +8,6 @@ import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteConstraintException;
 import android.database.sqlite.SQLiteDatabase;
-import android.util.Log;
 
 import com.appambit.sdk.AppAmbit;
 import com.appambit.sdk.enums.LogType;
@@ -27,6 +26,7 @@ import com.appambit.sdk.services.storage.contract.EventEntityContract;
 import com.appambit.sdk.services.storage.contract.LogEntityContract;
 import com.appambit.sdk.services.storage.contract.RemoteConfigContract;
 import com.appambit.sdk.services.storage.contract.SessionContract;
+import com.appambit.sdk.utils.AppAmbitLogger;
 import com.appambit.sdk.utils.DateUtils;
 import com.appambit.sdk.utils.StringUtils;
 import org.json.JSONObject;
@@ -479,9 +479,9 @@ public class StorageService implements Storable {
                     null,
                     cv
             );
-            Log.d(AppAmbit.class.getSimpleName(), "LOG CREATE - " + logEntity.getId());
+            AppAmbitLogger.d(AppAmbit.class.getSimpleName(), "LOG CREATE - " + logEntity.getId());
         } catch (Exception e) {
-            Log.e(AppAmbit.class.getSimpleName(), "Error inserting log event", e);
+            AppAmbitLogger.e(AppAmbit.class.getSimpleName(), "Error inserting log event", e);
         }
     }
 
@@ -502,9 +502,9 @@ public class StorageService implements Storable {
                     null,
                     cv
             );
-            Log.d(AppAmbit.class.getSimpleName(), "EVENT CREATE - " + eventEntity.getId());
+            AppAmbitLogger.d(AppAmbit.class.getSimpleName(), "EVENT CREATE - " + eventEntity.getId());
         } catch (Exception e) {
-            Log.e(AppAmbit.class.getSimpleName(), "Error inserting event entity", e);
+            AppAmbitLogger.e(AppAmbit.class.getSimpleName(), "Error inserting event entity", e);
         }
     }
 
@@ -540,7 +540,7 @@ public class StorageService implements Storable {
                         c = db.rawQuery(updateSql, new String[]{DateUtils.toIsoUtcWithMillis(sessionData.getTimestamp()), openId});
 
                         if(c.getCount() > 0) {
-                            Log.d(AppAmbit.class.getSimpleName(), "SESSION START UPDATE - " + sessionData.getId());
+                            AppAmbitLogger.d(AppAmbit.class.getSimpleName(), "SESSION START UPDATE - " + sessionData.getId());
                         }
                     }
 
@@ -556,7 +556,7 @@ public class StorageService implements Storable {
                             null,
                             cv
                     );
-                    Log.d(AppAmbit.class.getSimpleName(), "SESSION START CREATE - " + sessionData.getId());
+                    AppAmbitLogger.d(AppAmbit.class.getSimpleName(), "SESSION START CREATE - " + sessionData.getId());
                     break;
                 case END:
                     String selectSql = "SELECT " + SessionContract.Columns.ID +
@@ -582,9 +582,9 @@ public class StorageService implements Storable {
                         c = db2.rawQuery(updateSql, new String[]{DateUtils.toIsoUtcWithMillis(sessionData.getTimestamp()), querySessionId});
 
                         if (c.getCount() > 0) {
-                            Log.d(AppAmbit.class.getSimpleName(), "SESSION END UPDATE - " + sessionData.getSessionId());
+                            AppAmbitLogger.d(AppAmbit.class.getSimpleName(), "SESSION END UPDATE - " + sessionData.getSessionId());
                         } else {
-                            Log.d(AppAmbit.class.getSimpleName(), "No session found to update for session ID");
+                            AppAmbitLogger.d(AppAmbit.class.getSimpleName(), "No session found to update for session ID");
                         }
 
                     } else {
@@ -601,17 +601,17 @@ public class StorageService implements Storable {
                                     cv2
                             );
                         }catch (SQLiteConstraintException e) {
-                            Log.d(AppAmbit.class.getSimpleName(), "Session duplicate avoided - " + sessionData.getSessionId());
+                            AppAmbitLogger.d(AppAmbit.class.getSimpleName(), "Session duplicate avoided - " + sessionData.getSessionId());
                         }catch (Exception e) {
-                            Log.d(AppAmbit.class.getSimpleName(), "Error inserting end session", e);
+                            AppAmbitLogger.d(AppAmbit.class.getSimpleName(), "Error inserting end session", e);
                         }
 
-                        Log.d(AppAmbit.class.getSimpleName(), "SESSION END CREATE - " + sessionData.getSessionId());
+                        AppAmbitLogger.d(AppAmbit.class.getSimpleName(), "SESSION END CREATE - " + sessionData.getSessionId());
                     }
                     break;
             }
         } catch (Exception e) {
-            Log.e(AppAmbit.class.getSimpleName(), "Error inserting log session", e);
+            AppAmbitLogger.e(AppAmbit.class.getSimpleName(), "Error inserting log session", e);
         } finally {
             if (c != null) {
                 c.close();
@@ -644,7 +644,7 @@ public class StorageService implements Storable {
                     args
             );
         } catch (Exception e) {
-            Log.e(AppAmbit.class.getSimpleName(), "Error deleting log list", e);
+            AppAmbitLogger.e(AppAmbit.class.getSimpleName(), "Error deleting log list", e);
         }
     }
 
@@ -678,7 +678,7 @@ public class StorageService implements Storable {
                 } while (c.moveToNext());
             }
         } catch (Exception e) {
-            Log.e(AppAmbit.class.getSimpleName(), "Error fetching oldest 100 sessions", e);
+            AppAmbitLogger.e(AppAmbit.class.getSimpleName(), "Error fetching oldest 100 sessions", e);
         } finally {
             if (c != null) {
                 c.close();
@@ -714,7 +714,7 @@ public class StorageService implements Storable {
                 return sessionData;
             }
         } catch (Exception e) {
-            Log.e(AppAmbit.class.getSimpleName(), "Error fetching unpaired sessions", e);
+            AppAmbitLogger.e(AppAmbit.class.getSimpleName(), "Error fetching unpaired sessions", e);
         }finally {
             if(c != null) {
                 c.close();
@@ -745,7 +745,7 @@ public class StorageService implements Storable {
                 return sessionData;
             }
         } catch (Exception e) {
-            Log.e(AppAmbit.class.getSimpleName(), "Error fetching last start session ID", e);
+            AppAmbitLogger.e(AppAmbit.class.getSimpleName(), "Error fetching last start session ID", e);
         } finally {
             if (c != null) {
                 c.close();
@@ -775,9 +775,9 @@ public class StorageService implements Storable {
             db.execSQL(updateEventsSql, new String[]{remoteId, localId});
             db.execSQL(updateBreadcrumbsSql, new String[]{remoteId, localId});
             db.setTransactionSuccessful();
-            Log.d(AppAmbit.class.getSimpleName(), "Updated logs and events with new session ID: " + remoteId);
+            AppAmbitLogger.d(AppAmbit.class.getSimpleName(), "Updated logs and events with new session ID: " + remoteId);
         } catch (Exception e) {
-            Log.e(AppAmbit.class.getSimpleName(), "Error updating logs and events with new session ID", e);
+            AppAmbitLogger.e(AppAmbit.class.getSimpleName(), "Error updating logs and events with new session ID", e);
         } finally {
             db.endTransaction();
         }
@@ -884,7 +884,7 @@ public class StorageService implements Storable {
                     args
             );
         } catch (Exception e) {
-            Log.e(AppAmbit.class.getSimpleName(), "Error deleting event list", e);
+            AppAmbitLogger.e(AppAmbit.class.getSimpleName(), "Error deleting event list", e);
         }
     }
 
@@ -911,9 +911,9 @@ public class StorageService implements Storable {
                     where.toString(),
                     args
             );
-            Log.d(AppAmbit.class.getSimpleName(), "Deleted sessions size: " + sessions.size());
+            AppAmbitLogger.d(AppAmbit.class.getSimpleName(), "Deleted sessions size: " + sessions.size());
         } catch (Exception e) {
-            Log.e(AppAmbit.class.getSimpleName(), "Error deleting session list", e);
+            AppAmbitLogger.e(AppAmbit.class.getSimpleName(), "Error deleting session list", e);
         }
     }
 
@@ -925,9 +925,9 @@ public class StorageService implements Storable {
 
         try {
             db.execSQL(sqlDeleteSession, new String[]{sessionId.toString()});
-            Log.d(AppAmbit.class.getSimpleName(), "Deleted session by id: " + sessionId);
+            AppAmbitLogger.d(AppAmbit.class.getSimpleName(), "Deleted session by id: " + sessionId);
         }catch (Exception e) {
-            Log.e(AppAmbit.class.getSimpleName(), "Error deleting session by id", e);
+            AppAmbitLogger.e(AppAmbit.class.getSimpleName(), "Error deleting session by id", e);
         }
     }
 
@@ -969,7 +969,7 @@ public class StorageService implements Storable {
                 } while (c.moveToNext());
             }
         } catch (Exception e) {
-            Log.e(AppAmbit.class.getSimpleName(), "Error fetching breadcrumbs", e);
+            AppAmbitLogger.e(AppAmbit.class.getSimpleName(), "Error fetching breadcrumbs", e);
         } finally {
             if (c != null) c.close();
         }
@@ -985,9 +985,9 @@ public class StorageService implements Storable {
             cv.put(BreadcrumbContract.Columns.NAME, breadcrumb.getName());
             cv.put(BreadcrumbContract.Columns.CREATED_AT, breadcrumb.getCreatedAt().getTime());
             db.insert(BreadcrumbContract.TABLE_NAME, null, cv);
-            Log.d(AppAmbit.class.getSimpleName(), "BREADCRUMB CREATE - " + breadcrumb.getId());
+            AppAmbitLogger.d(AppAmbit.class.getSimpleName(), "BREADCRUMB CREATE - " + breadcrumb.getId());
         } catch (Exception e) {
-            Log.e(AppAmbit.class.getSimpleName(), "Error inserting breadcrumb", e);
+            AppAmbitLogger.e(AppAmbit.class.getSimpleName(), "Error inserting breadcrumb", e);
         }
     }
 
@@ -1006,7 +1006,7 @@ public class StorageService implements Storable {
             SQLiteDatabase db = dataStore.getWritableDatabase();
             db.delete(BreadcrumbContract.TABLE_NAME, where.toString(), args);
         } catch (Exception e) {
-            Log.e(AppAmbit.class.getSimpleName(), "Error deleting breadcrumbs", e);
+            AppAmbitLogger.e(AppAmbit.class.getSimpleName(), "Error deleting breadcrumbs", e);
         }
     }
 
@@ -1058,7 +1058,7 @@ public class StorageService implements Storable {
             if (configs == null || configs.isEmpty()) {
                 db.delete(RemoteConfigContract.TABLE_NAME, null, null);
                 db.setTransactionSuccessful();
-                Log.d(AppAmbit.class.getSimpleName(), "RemoteConfig cleared (empty list received)");
+                AppAmbitLogger.d(AppAmbit.class.getSimpleName(), "RemoteConfig cleared (empty list received)");
                 return;
             }
 
@@ -1112,9 +1112,9 @@ public class StorageService implements Storable {
                                 db.update(RemoteConfigContract.TABLE_NAME, cv,
                                         RemoteConfigContract.Columns.ID + " = ?",
                                         new String[] { id });
-                                Log.d(AppAmbit.class.getSimpleName(), "CONFIG UPDATED - " + key);
+                                AppAmbitLogger.d(AppAmbit.class.getSimpleName(), "CONFIG UPDATED - " + key);
                             } else {
-                                Log.d(AppAmbit.class.getSimpleName(), "CONFIG UNCHANGED - " + key);
+                                AppAmbitLogger.d(AppAmbit.class.getSimpleName(), "CONFIG UNCHANGED - " + key);
                             }
                         }
                     } finally {
@@ -1129,7 +1129,7 @@ public class StorageService implements Storable {
                     cv.put(RemoteConfigContract.Columns.KEY, key);
                     cv.put(RemoteConfigContract.Columns.VALUE, config.getValue());
                     db.insert(RemoteConfigContract.TABLE_NAME, null, cv);
-                    Log.d(AppAmbit.class.getSimpleName(), "CONFIG INSERTED - " + key);
+                    AppAmbitLogger.d(AppAmbit.class.getSimpleName(), "CONFIG INSERTED - " + key);
                 }
             }
 
@@ -1139,20 +1139,20 @@ public class StorageService implements Storable {
                     db.delete(RemoteConfigContract.TABLE_NAME,
                             RemoteConfigContract.Columns.KEY + " = ?",
                             new String[] { exKey });
-                    Log.d(AppAmbit.class.getSimpleName(), "CONFIG REMOVED - " + exKey);
+                    AppAmbitLogger.d(AppAmbit.class.getSimpleName(), "CONFIG REMOVED - " + exKey);
                 }
             }
 
             db.setTransactionSuccessful();
-            Log.d(AppAmbit.class.getSimpleName(), "RemoteConfig batch processed successfully");
+            AppAmbitLogger.d(AppAmbit.class.getSimpleName(), "RemoteConfig batch processed successfully");
         } catch (Exception e) {
-            Log.e(AppAmbit.class.getSimpleName(), "Error processing RemoteConfig batch", e);
+            AppAmbitLogger.e(AppAmbit.class.getSimpleName(), "Error processing RemoteConfig batch", e);
         } finally {
             if (db != null) {
                 try {
                     db.endTransaction();
                 } catch (Exception ex) {
-                    Log.e(AppAmbit.class.getSimpleName(), "Error ending transaction", ex);
+                    AppAmbitLogger.e(AppAmbit.class.getSimpleName(), "Error ending transaction", ex);
                 }
             }
         }
@@ -1178,7 +1178,7 @@ public class StorageService implements Storable {
                 value = c.getString(c.getColumnIndexOrThrow(RemoteConfigContract.Columns.VALUE));
             }
         } catch (Exception e) {
-            Log.e(AppAmbit.class.getSimpleName(), "Error retrieving RemoteConfig value for key: " + key, e);
+            AppAmbitLogger.e(AppAmbit.class.getSimpleName(), "Error retrieving RemoteConfig value for key: " + key, e);
         } finally {
             if (c != null) {
                 c.close();

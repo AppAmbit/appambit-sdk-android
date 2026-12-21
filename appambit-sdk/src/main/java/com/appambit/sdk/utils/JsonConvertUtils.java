@@ -1,5 +1,4 @@
 package com.appambit.sdk.utils;
-import android.util.Log;
 import com.appambit.sdk.utils.annotations.CustomDateTimeFormat;
 
 import org.json.JSONArray;
@@ -51,7 +50,7 @@ public class JsonConvertUtils {
                 else
                     jsonObject.put(key, serializeValue(value));
             } catch (IllegalAccessException e) {
-                Log.e(TAG, "Serialization error: " + e.getMessage(), e);
+                AppAmbitLogger.e(TAG, "Serialization error: " + e.getMessage(), e);
             }
         }
         return jsonObject;
@@ -106,7 +105,7 @@ public class JsonConvertUtils {
             sdf.setTimeZone(TimeZone.getTimeZone("UTC"));
             return sdf.format(date);
         } catch (Exception e) {
-            Log.e(TAG, "Date formatting failed: " + e.getMessage(), e);
+            AppAmbitLogger.e(TAG, "Date formatting failed: " + e.getMessage(), e);
             return null;
         }
     }
@@ -116,7 +115,7 @@ public class JsonConvertUtils {
             sdf.setTimeZone(TimeZone.getTimeZone("UTC"));
             return sdf.parse(dateStr);
         } catch (Exception e) {
-            Log.e(TAG, "Failed to parse date with format " + format + ": " + dateStr, e);
+            AppAmbitLogger.e(TAG, "Failed to parse date with format " + format + ": " + dateStr, e);
             return null;
         }
     }

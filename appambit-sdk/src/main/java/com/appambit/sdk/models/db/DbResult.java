@@ -1,7 +1,7 @@
 package com.appambit.sdk.models.db;
 
-import android.util.Log;
 import com.appambit.sdk.annotations.DbColumn;
+import com.appambit.sdk.utils.AppAmbitLogger;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -85,7 +85,7 @@ public class DbResult {
                 throw new RuntimeException(
                         modelClass.getSimpleName() + " requires a public no-arg constructor for DB mapping.", e);
             } catch (Exception e) {
-                Log.w("AppAmbitDb", "Failed to map row to " + modelClass.getSimpleName(), e);
+                AppAmbitLogger.w("AppAmbitDb", "Failed to map row to " + modelClass.getSimpleName(), e);
             }
         }
         return result;
@@ -104,7 +104,7 @@ public class DbResult {
                 try {
                     field.set(instance, castValue(value, field.getType()));
                 } catch (Exception e) {
-                    Log.w("AppAmbitDb", "Cannot map column '" + columnName + "' to field '"
+                    AppAmbitLogger.w("AppAmbitDb", "Cannot map column '" + columnName + "' to field '"
                             + field.getName() + "': " + e.getMessage());
                 }
                 return;

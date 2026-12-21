@@ -2,8 +2,6 @@ package com.appambit.sdk;
 
 import static com.appambit.sdk.AppConstants.TRACK_EVENT_NAME_MAX_LIMIT;
 
-import android.util.Log;
-
 import androidx.annotation.NonNull;
 
 import com.appambit.sdk.enums.ApiErrorType;
@@ -16,6 +14,7 @@ import com.appambit.sdk.models.responses.EventsBatchResponse;
 import com.appambit.sdk.services.endpoints.EventBatchEndpoint;
 import com.appambit.sdk.services.endpoints.EventEndpoint;
 import com.appambit.sdk.services.interfaces.Storable;
+import com.appambit.sdk.utils.AppAmbitLogger;
 import com.appambit.sdk.utils.AppAmbitTaskFuture;
 import com.appambit.sdk.utils.DateUtils;
 import java.util.HashMap;
@@ -56,7 +55,7 @@ public final class Analytics {
             List<EventEntity> events = mStorable.getOldest100Events();
 
             if (events.isEmpty()) {
-                Log.d(TAG, "No events to send");
+                AppAmbitLogger.d(TAG, "No events to send");
                 return;
             }
 
@@ -68,14 +67,14 @@ public final class Analytics {
                 }
 
             } catch (Exception e) {
-                Log.d(TAG, "Error sending event batches - Api" + e.getMessage());
+                AppAmbitLogger.d(TAG, "Error sending event batches - Api" + e.getMessage());
             }
 
-            Log.d(TAG, "Event batch sent");
+            AppAmbitLogger.d(TAG, "Event batch sent");
             AppAmbitTaskFuture<Void> deleteEvents = deleteEvents(events);
             deleteEvents.then(v -> deleteEvents.complete(null));
 
-            deleteEvents.onError(errorDelete -> Log.d(TAG, "Error to delete event batch"));
+            deleteEvents.onError(errorDelete -> AppAmbitLogger.d(TAG, "Error to delete event batch"));
         });
 
     }
@@ -128,11 +127,11 @@ public final class Analytics {
                     saveFuture.onError(saveFuture::fail);
                 }
                 appAmbitTaskFuture.then(result -> {
-                    Log.d(TAG, "Event sent: " + eventRequest.getName());
+                    AppAmbitLogger.d(TAG, "Event sent: " + eventRequest.getName());
                 });
             } catch (Exception e) {
                 appAmbitTaskFuture.onError(error -> {
-                    Log.d(TAG, "Error sending event - Api: " + e.getMessage());
+                    AppAmbitLogger.d(TAG, "Error sending event - Api: " + e.getMessage());
                 });
             }
         });

@@ -2,7 +2,6 @@ package com.appambit.sdk.utils;
 
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Log;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -117,7 +116,7 @@ public class AppAmbitTaskFuture<T> {
 
     private static void logUnhandled(Throwable throwable) {
         try {
-            Log.w(TAG, "Task failed with no onError callback registered yet: " + throwable);
+            AppAmbitLogger.w(TAG, "Task failed with no onError callback registered yet: " + throwable);
         } catch (RuntimeException ignored) {
         }
     }

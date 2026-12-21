@@ -1,7 +1,6 @@
 package com.appambit.sdk.utils;
 
 import android.content.Context;
-import android.util.Log;
 
 import com.appambit.sdk.models.analytics.SessionData;
 
@@ -45,7 +44,7 @@ public class FileUtils {
         try {
             String fileName = getFileName(clazz);
             String filePath = getFilePath(FileUtils.getFileName(SessionData.class));
-            Log.d(TAG, "File: " + filePath);
+            AppAmbitLogger.d(TAG, "File: " + filePath);
 
             String path = getFilePath(fileName);
             File file = new File(path);
@@ -55,7 +54,7 @@ public class FileUtils {
             JSONObject json = new JSONObject(text);
             return JsonConvertUtils.fromJson(clazz, json);
         } catch (Exception e) {
-            Log.d(TAG, "getSavedSingleObject Exception: " + e.getMessage());
+            AppAmbitLogger.d(TAG, "getSavedSingleObject Exception: " + e.getMessage());
             return null;
         }
     }
@@ -68,7 +67,7 @@ public class FileUtils {
             return;
         }
         boolean isDelete = file.delete();
-        Log.d(TAG, "Delete file: " + isDelete);
+        AppAmbitLogger.d(TAG, "Delete file: " + isDelete);
     }
 
     public static <T extends Identifiable> void saveToFile(T entry) {
@@ -79,9 +78,9 @@ public class FileUtils {
             String path = getFilePath(fileName);
             String json = JsonConvertUtils.toJson(entry);
             writeFile(path, json);
-            Log.d(TAG, "Saved " + clazz.getSimpleName() + " to " + path);
+            AppAmbitLogger.d(TAG, "Saved " + clazz.getSimpleName() + " to " + path);
         } catch (Exception e) {
-            Log.d(TAG, "saveToFile Exception: " + e.getMessage());
+            AppAmbitLogger.d(TAG, "saveToFile Exception: " + e.getMessage());
         }
     }
 
@@ -161,7 +160,7 @@ public class FileUtils {
 
                 return list;
             } catch (Exception e) {
-                Log.d(TAG, "File Exception: " + e.getMessage());
+                AppAmbitLogger.d(TAG, "File Exception: " + e.getMessage());
                 return new ArrayList<>();
             }
         }
@@ -183,7 +182,7 @@ public class FileUtils {
             }
             writeFile(path, out.toString(2));
         } catch (Exception e) {
-            Log.d(TAG, "Error to save file json");
+            AppAmbitLogger.d(TAG, "Error to save file json");
         }
     }
 

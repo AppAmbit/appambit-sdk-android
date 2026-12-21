@@ -1,7 +1,6 @@
 package com.appambit.sdk;
 
 import android.content.Context;
-import android.util.Log;
 
 import androidx.activity.ComponentActivity;
 import androidx.annotation.NonNull;
@@ -44,22 +43,23 @@ public final class PushNotifications {
     }
 
     public static void start(@NonNull Context context) {
+        PushLogger.init(context);
         if (!AppAmbit.isInitialized()) {
-            Log.e(TAG, "AppAmbit SDK has not been started. Please call AppAmbit.start() before starting the Push SDK.");
+            PushLogger.e(TAG, "AppAmbit SDK has not been started. Please call AppAmbit.start() before starting the Push SDK.");
             return;
         }
 
         if (!isInitialized) {
             isInitialized = true;
-            Log.d(TAG, "Starting Push SDK and binding to AppAmbit Core.");
+            PushLogger.d(TAG, "Starting Push SDK and binding to AppAmbit Core.");
 
             PushKernel.setTokenListener(token -> {
                 if (PushKernel.isNotificationsEnabled(context)) {
-                    Log.d(TAG,
+                    PushLogger.d(TAG,
                             "FCM token received and notifications are enabled, updating consumer via AppAmbit Core.");
                     ConsumerService.updateConsumer(token, true);
                 } else {
-                    Log.d(TAG,
+                    PushLogger.d(TAG,
                             "FCM token received, but notifications are disabled by the user. Skipping backend update.");
                 }
             });
@@ -69,7 +69,7 @@ public final class PushNotifications {
             if (PushKernel.isNotificationsEnabled(context)) {
                 String currentToken = PushKernel.getCurrentToken();
                 if (currentToken != null && !currentToken.isEmpty()) {
-                    Log.d(TAG, "Push SDK started. Syncing current token with backend.");
+                    PushLogger.d(TAG, "Push SDK started. Syncing current token with backend.");
                     ConsumerService.updateConsumer(currentToken, true);
                 }
             }
@@ -78,11 +78,11 @@ public final class PushNotifications {
 
     public static void setNotificationsEnabled(@NonNull Context context, boolean enabled) {
         if (!AppAmbit.isInitialized()) {
-            Log.e(TAG, "AppAmbit SDK is not initialized. Cannot set notification status.");
+            PushLogger.e(TAG, "AppAmbit SDK is not initialized. Cannot set notification status.");
             return;
         }
 
-        Log.d(TAG, "Setting notifications enabled state to: " + enabled);
+        PushLogger.d(TAG, "Setting notifications enabled state to: " + enabled);
 
         PushKernel.setNotificationsEnabled(context, enabled);
 
