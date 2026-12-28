@@ -56,7 +56,7 @@ public class MultipartFormData {
                 writeField(output, boundary, buildFieldName(prefix, key), value.toString());
             }
         } catch (Exception e) {
-            android.util.Log.d(TAG, "Error converting log to JSON: " + e.getMessage());
+            AppAmbitLogger.d(TAG, "Error converting log to JSON: " + e.getMessage());
         }
 
         if (log instanceof LogEntity) {
@@ -88,7 +88,7 @@ public class MultipartFormData {
             output.write(value.getBytes(StandardCharsets.UTF_8));
             output.writeBytes("\r\n");
         }catch (Exception e) {
-            android.util.Log.d(TAG, "Error writing field: " + e.getMessage());
+            AppAmbitLogger.d(TAG, "Error writing field: " + e.getMessage());
         }
     }
 

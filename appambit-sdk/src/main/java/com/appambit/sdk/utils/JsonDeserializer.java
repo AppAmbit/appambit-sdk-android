@@ -1,7 +1,6 @@
 package com.appambit.sdk.utils;
 
 import android.annotation.SuppressLint;
-import android.util.Log;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -103,7 +102,7 @@ public class JsonDeserializer {
                         }
                         field.set(instance, list);
                     } else {
-                        Log.d(TAG, "Could not parse JSON. Field '" + key + "' type=" + fieldType.getSimpleName() + " value=" + value.getClass().getSimpleName() + " not serialized");
+                        AppAmbitLogger.d(TAG, "Could not parse JSON. Field '" + key + "' type=" + fieldType.getSimpleName() + " value=" + value.getClass().getSimpleName() + " not serialized");
                     }
                 }
             }

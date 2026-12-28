@@ -2,6 +2,7 @@ package com.appambit.sdk.models.logs;
 
 import com.appambit.sdk.AppConstants;
 import com.appambit.sdk.enums.LogType;
+import com.appambit.sdk.utils.AppAmbitLogger;
 import com.appambit.sdk.utils.JsonKey;
 
 import org.json.JSONException;
@@ -76,7 +77,9 @@ public class Log {
     }
 
     public void setStackTrace(String stackTrace) {
-        this.stackTrace = stackTrace;
+        this.stackTrace = stackTrace != null && stackTrace.length() > AppConstants.STACK_TRACE_MAX_CHARACTERS
+                ? stackTrace.substring(0, AppConstants.STACK_TRACE_MAX_CHARACTERS)
+                : stackTrace;
     }
 
     public Map<String, String> getContext() {
@@ -89,7 +92,7 @@ public class Log {
                 map.put(key, jsonObject.getString(key));
             }
         } catch (JSONException e) {
-            e.printStackTrace();
+            AppAmbitLogger.e("Log", "Could not read log context", e);
         }
         return map;
     }
@@ -101,7 +104,7 @@ public class Log {
                 jsonObject.put(entry.getKey(), entry.getValue());
             }
         } catch (JSONException e) {
-            e.printStackTrace();
+            AppAmbitLogger.e("Log", "Could not write log context", e);
         }
         this.contextJson = jsonObject.toString();
     }

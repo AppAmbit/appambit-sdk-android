@@ -18,7 +18,6 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
-import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -72,9 +71,9 @@ public class MessagingService extends FirebaseMessagingService {
                 if (className == null || className.isEmpty()) return null;
                 Class<?> cls = Class.forName(className);
                 extensionInstance = (IAppAmbitNotificationServiceExtension) cls.getDeclaredConstructor().newInstance();
-                Log.d(TAG, "NotificationServiceExtension loaded: " + className);
+                PushLogger.d(TAG, "NotificationServiceExtension loaded: " + className);
             } catch (Exception e) {
-                Log.e(TAG, "Failed to instantiate NotificationServiceExtension from meta-data.", e);
+                PushLogger.e(TAG, "Failed to instantiate NotificationServiceExtension from meta-data.", e);
             }
         }
         return extensionInstance;
@@ -89,7 +88,7 @@ public class MessagingService extends FirebaseMessagingService {
     @Override
     public void handleIntent(Intent intent) {
         if (!PushKernel.isNotificationsEnabled(this)) {
-            Log.d(TAG, "Notification received but push is disabled locally. Skipping.");
+            PushLogger.d(TAG, "Notification received but push is disabled locally. Skipping.");
             return;
         }
 
@@ -152,6 +151,13 @@ public class MessagingService extends FirebaseMessagingService {
         }
 
         super.handleIntent(intent);
+    }
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        // FCM can start this service before the app calls PushNotifications.start().
+        PushLogger.init(this);
     }
 
     @Override
@@ -228,7 +234,7 @@ public class MessagingService extends FirebaseMessagingService {
 
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED) {
-            Log.w(TAG, "POST_NOTIFICATIONS permission not granted. Cannot show notification.");
+            PushLogger.w(TAG, "POST_NOTIFICATIONS permission not granted. Cannot show notification.");
             return;
         }
 
@@ -272,7 +278,7 @@ public class MessagingService extends FirebaseMessagingService {
             try {
                 builder.setColor(Color.parseColor(notification.getColor()));
             } catch (IllegalArgumentException e) {
-                Log.w(TAG, "Invalid color value: " + notification.getColor());
+                PushLogger.w(TAG, "Invalid color value: " + notification.getColor());
             }
         }
 
@@ -369,7 +375,7 @@ public class MessagingService extends FirebaseMessagingService {
         if (resourceId != 0) {
             return Uri.parse(ContentResolver.SCHEME_ANDROID_RESOURCE + "://" + getPackageName() + "/" + resourceId);
         }
-        Log.w(TAG, "Sound resource '" + sound + "' not found. Using default.");
+        PushLogger.w(TAG, "Sound resource '" + sound + "' not found. Using default.");
         return RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
     }
 
@@ -396,16 +402,16 @@ public class MessagingService extends FirebaseMessagingService {
                 String name = customIconName.split("\\.")[0];
                 int iconId = getResources().getIdentifier(name, "drawable", getPackageName());
                 if (iconId != 0) return iconId;
-                Log.w(TAG, "Custom icon '" + customIconName + "' not found in drawables.");
+                PushLogger.w(TAG, "Custom icon '" + customIconName + "' not found in drawables.");
             } catch (Exception e) {
-                Log.e(TAG, "Error resolving custom icon", e);
+                PushLogger.e(TAG, "Error resolving custom icon", e);
             }
         }
         try {
             ApplicationInfo appInfo = getPackageManager().getApplicationInfo(getPackageName(), 0);
             if (appInfo.icon != 0) return appInfo.icon;
         } catch (PackageManager.NameNotFoundException e) {
-            Log.e(TAG, "Could not resolve application icon", e);
+            PushLogger.e(TAG, "Could not resolve application icon", e);
         }
         return android.R.drawable.sym_def_app_icon;
     }
@@ -418,7 +424,7 @@ public class MessagingService extends FirebaseMessagingService {
                 return BitmapFactory.decodeStream(response.body().byteStream());
             }
         } catch (IOException e) {
-            Log.e(TAG, "Failed to download image from: " + src, e);
+            PushLogger.e(TAG, "Failed to download image from: " + src, e);
             return null;
         }
     }

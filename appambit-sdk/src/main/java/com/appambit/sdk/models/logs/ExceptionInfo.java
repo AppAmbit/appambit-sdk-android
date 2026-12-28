@@ -126,16 +126,25 @@ public class ExceptionInfo {
 
     @NonNull
     public static ExceptionInfo fromException(Context context, Exception exception) {
+        return fromThrowable(context, exception);
+    }
+
+    /** Same as {@link #fromException}, but also accepts {@link Error}s such as OutOfMemoryError. */
+    @NonNull
+    public static ExceptionInfo fromThrowable(Context context, Throwable exception) {
         ExceptionInfo exceptionInfo = new ExceptionInfo();
-        exceptionInfo.setType(exception != null ? exception.getClass().getName() : null);
-        exceptionInfo.setMessage(exception != null ? exception.getStackTrace()[0].getClassName() : null);
-        exceptionInfo.setStackTrace(exception != null ? Arrays.toString(exception.getStackTrace()) : null);
-        exceptionInfo.setSource(exception != null ? exception.getStackTrace()[0].getClassName() : null);
-        exceptionInfo.setInnerException(exception != null && exception.getCause() != null ? exception.getCause().toString() : null);
-        exceptionInfo.setClassFullName(exception != null ? exception.getStackTrace()[0].getClassName() : AppConstants.UNKNOWN_CLASS);
-        exceptionInfo.setFileNameFromStackTrace(exception != null ? exception.getStackTrace().getClass().getName() : AppConstants.UNKNOWN_FILENAME);
-        exceptionInfo.setLineNumberFromStackTrace(exception != null ? exception.getStackTrace()[0].getLineNumber() : 0);
         assert exception != null;
+        StackTraceElement[] frames = exception.getStackTrace();
+        StackTraceElement top = frames.length > 0 ? frames[0] : null;
+        String typeName = exception.getClass().getName();
+        exceptionInfo.setType(typeName);
+        exceptionInfo.setMessage(top != null ? top.getClassName() : typeName);
+        exceptionInfo.setStackTrace(exception + "\n" + Arrays.toString(frames));
+        exceptionInfo.setSource(top != null ? top.getClassName() : typeName);
+        exceptionInfo.setInnerException(exception.getCause() != null ? exception.getCause().toString() : null);
+        exceptionInfo.setClassFullName(top != null ? top.getClassName() : typeName);
+        exceptionInfo.setFileNameFromStackTrace(top != null && top.getFileName() != null ? top.getFileName() : AppConstants.UNKNOWN_FILENAME);
+        exceptionInfo.setLineNumberFromStackTrace(top != null ? top.getLineNumber() : 0);
         exceptionInfo.setCrashLogFile(CrashFileGenerator.generateCrashLog(context, exception));
         exceptionInfo.setSessionId(SessionManager.getSessionId());
         exceptionInfo.setCreatedAt(new Date());

@@ -17,13 +17,13 @@ import android.net.NetworkRequest;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Log;
 
 import com.appambit.sdk.enums.ApiErrorType;
 import com.appambit.sdk.services.ConsumerService;
 import com.appambit.sdk.services.TokenService;
 import com.appambit.sdk.services.interfaces.ApiService;
 import com.appambit.sdk.services.interfaces.Storable;
+import com.appambit.sdk.utils.AppAmbitLogger;
 import com.appambit.sdk.utils.AppAmbitTaskFuture;
 import com.appambit.sdk.utils.FileUtils;
 import com.appambit.sdk.utils.StringUtils;
@@ -66,7 +66,7 @@ public final class AppAmbit {
         try {
             r.run();
         } catch (Throwable t) {
-            Log.e(TAG, "Callback threw", t);
+            AppAmbitLogger.e(TAG, "Callback threw", t);
         }
     }
 
@@ -80,11 +80,12 @@ public final class AppAmbit {
         for (Runnable r : callbacks)
             safeRun(r);
         if (!success) {
-            Log.d(TAG, "Token operation failed; callbacks executed to allow offline operation");
+            AppAmbitLogger.d(TAG, "Token operation failed; callbacks executed to allow offline operation");
         }
     }
 
     public static void start(Context context, String appKey) {
+        AppAmbitLogger.init(context);
         mAppKey = appKey;
         if (!isInitialized) {
             CrashHandler.initialize(context);
@@ -95,7 +96,7 @@ public final class AppAmbit {
             onStartApp(context);
             registerLifecycleObserver(context);
             isInitialized = true;
-            Log.d(TAG, "onCreate (App Level)");
+            AppAmbitLogger.d(TAG, "onCreate (App Level)");
         }
     }
 
@@ -103,7 +104,7 @@ public final class AppAmbit {
     private static final Runnable pauseRunnable = () -> {
         if (resumedActivities == 0 && foreground && isWaitingPause) {
             foreground = false;
-            Log.d(TAG, "onPause (App in background)");
+            AppAmbitLogger.d(TAG, "onPause (App in background)");
             onSleep();
         }
         isWaitingPause = false;
@@ -115,7 +116,7 @@ public final class AppAmbit {
             @Override
             public void onActivityStarted(@NonNull Activity activity) {
                 if (startedActivities == 0) {
-                    Log.d(TAG, "onStart (Foreground)");
+                    AppAmbitLogger.d(TAG, "onStart (Foreground)");
                 }
                 startedActivities++;
             }
@@ -131,7 +132,7 @@ public final class AppAmbit {
 
                 if (!foreground) {
                     foreground = true;
-                    Log.d(TAG, "onResume (App in foreground)");
+                    AppAmbitLogger.d(TAG, "onResume (App in foreground)");
                     onResumeApp();
                 }
 
@@ -153,7 +154,7 @@ public final class AppAmbit {
                 startedActivities = Math.max(0, startedActivities - 1);
 
                 if (startedActivities == 0 && !activity.isChangingConfigurations()) {
-                    Log.d(TAG, "onStop (App in background)");
+                    AppAmbitLogger.d(TAG, "onStop (App in background)");
                     onEnd();
                 }
             }
@@ -165,7 +166,7 @@ public final class AppAmbit {
             @Override
             public void onActivityDestroyed(@NonNull Activity activity) {
                 if (startedActivities == 0 && resumedActivities == 0 && !activity.isChangingConfigurations()) {
-                    Log.d(TAG, "onDestroy (App Level)");
+                    AppAmbitLogger.d(TAG, "onDestroy (App Level)");
                 }
             }
 
@@ -210,7 +211,7 @@ public final class AppAmbit {
         Crashes.loadCrashFileIfExists(context);
 
         boolean hadCrash = CrashHandler.hasCrashFiles(context);
-        Log.d(TAG, "[DEBUG] onStartApp: hadCrash=" + hadCrash + " streamCrashSessionsOnly=" + BreadcrumbManager.streamCrashSessionsOnly);
+        AppAmbitLogger.d(TAG, "[DEBUG] onStartApp: hadCrash=" + hadCrash + " streamCrashSessionsOnly=" + BreadcrumbManager.streamCrashSessionsOnly);
 
         if (hadCrash) {
             BreadcrumbManager.loadBreadcrumbsFromFileAsync(() -> {
@@ -228,7 +229,7 @@ public final class AppAmbit {
 
         Runnable initializeTasks = () -> {
             if (Analytics.isManualSessionEnabled()) {
-                Log.d(TAG, "Manual session management is enabled");
+                AppAmbitLogger.d(TAG, "Manual session management is enabled");
                 return;
             }
             Runnable initializeSession = () -> {
@@ -239,18 +240,18 @@ public final class AppAmbit {
                 sessionFuture.then(sessionId -> {
                     AppAmbitTaskFuture<Boolean> configFuture = RemoteConfig.fetchAndStoreConfig();
                     configFuture.then(success -> {
-                        Log.d(TAG, "RemoteConfig fetched. streamCrashSessionsOnly="
+                        AppAmbitLogger.d(TAG, "RemoteConfig fetched. streamCrashSessionsOnly="
                                 + BreadcrumbManager.streamCrashSessionsOnly);
                         BreadcrumbManager.addAsync(BreadcrumbsConstants.onStart);
                     });
                     configFuture.onError(error -> {
-                        Log.e(TAG, "fetchAndStoreConfig failed, using cached mode", error);
+                        AppAmbitLogger.e(TAG, "fetchAndStoreConfig failed, using cached mode", error);
                         BreadcrumbManager.addAsync(BreadcrumbsConstants.onStart);
                     });
                 });
 
                 sessionFuture.onError(error -> {
-                    Log.e(TAG, "Failed to start session before adding breadcrumb.", error);
+                    AppAmbitLogger.e(TAG, "Failed to start session before adding breadcrumb.", error);
                 });
             };
             SessionManager.sendEndSessionFromDatabase(initializeSession);
@@ -299,12 +300,12 @@ public final class AppAmbit {
 
             AppAmbitTaskFuture<Boolean> configFuture = RemoteConfig.fetchAndStoreConfig();
             configFuture.then(success -> {
-                Log.d(TAG, "onResume: RemoteConfig fetched. streamCrashSessionsOnly="
+                AppAmbitLogger.d(TAG, "onResume: RemoteConfig fetched. streamCrashSessionsOnly="
                         + BreadcrumbManager.streamCrashSessionsOnly);
                 finalResumeTasks.run();
             });
             configFuture.onError(error -> {
-                Log.e(TAG, "onResume: fetchAndStoreConfig failed, using cached mode", error);
+                AppAmbitLogger.e(TAG, "onResume: fetchAndStoreConfig failed, using cached mode", error);
                 finalResumeTasks.run();
             });
         };
@@ -337,7 +338,7 @@ public final class AppAmbit {
                 super.onAvailable(network);
                 if (!wasOffline)
                     return;
-                Log.d(TAG, "Internet connection available");
+                AppAmbitLogger.d(TAG, "Internet connection available");
                 new Handler().postDelayed(() -> {
                     if (!hasInternetConnection(context) || Analytics.isManualSessionEnabled()) {
                         return;
@@ -364,18 +365,18 @@ public final class AppAmbit {
                             };
                             AppAmbitTaskFuture<Boolean> configFuture = RemoteConfig.fetchAndStoreConfig();
                             configFuture.then(success -> {
-                                Log.d(TAG, "onAvailable: RemoteConfig fetched. streamCrashSessionsOnly="
+                                AppAmbitLogger.d(TAG, "onAvailable: RemoteConfig fetched. streamCrashSessionsOnly="
                                         + BreadcrumbManager.streamCrashSessionsOnly);
                                 finalConnectionTasks.run();
                             });
                             configFuture.onError(error -> {
-                                Log.e(TAG, "onAvailable: fetchAndStoreConfig failed, using cached mode", error);
+                                AppAmbitLogger.e(TAG, "onAvailable: fetchAndStoreConfig failed, using cached mode", error);
                                 finalConnectionTasks.run();
                             });
                         };
                         getNewToken(connectionTasks);
                     } catch (Exception e) {
-                        Log.d(TAG, "Error on connectivity restored " + e);
+                        AppAmbitLogger.d(TAG, "Error on connectivity restored " + e);
                     }
                 }, 3000);
             }
@@ -385,7 +386,7 @@ public final class AppAmbit {
                 super.onLost(network);
                 wasOffline = true;
                 BreadcrumbManager.saveToFile(BreadcrumbsConstants.offline);
-                Log.d(TAG, "Internet connection lost");
+                AppAmbitLogger.d(TAG, "Internet connection lost");
             }
         });
     }
@@ -400,7 +401,7 @@ public final class AppAmbit {
             if (isRefreshingToken) {
                 if (onSuccess != null)
                     tokenWaiters.add(onSuccess);
-                Log.d(TAG, "Token operation in progress, callback queued");
+                AppAmbitLogger.d(TAG, "Token operation in progress, callback queued");
                 return;
             }
             isRefreshingToken = true;
@@ -409,7 +410,7 @@ public final class AppAmbit {
         }
 
         if (tokenIsValid()) {
-            Log.d(TAG, "Token already valid; skipping refresh");
+            AppAmbitLogger.d(TAG, "Token already valid; skipping refresh");
             finishTokenOperation(true);
             return;
         }
@@ -422,18 +423,18 @@ public final class AppAmbit {
             ConsumerService.updateAppKeyIfNeeded(mAppKey);
             consumerId = storage.getConsumerId();
         } catch (Exception e) {
-            Log.w(TAG, "Error reading consumerId", e);
+            AppAmbitLogger.w(TAG, "Error reading consumerId", e);
         }
 
         if (!StringUtils.isNullOrBlank(consumerId)) {
             final AppAmbitTaskFuture<ApiErrorType> future = api.GetNewToken();
             future.then(result -> {
                 boolean ok = (result == ApiErrorType.None);
-                Log.d(TAG, "GetNewToken finished: " + result);
+                AppAmbitLogger.d(TAG, "GetNewToken finished: " + result);
                 finishTokenOperation(ok);
             });
             future.onError(error -> {
-                Log.e(TAG, "GetNewToken error", error);
+                AppAmbitLogger.e(TAG, "GetNewToken error", error);
                 finishTokenOperation(true);
             });
             return;
@@ -442,24 +443,24 @@ public final class AppAmbit {
         final AppAmbitTaskFuture<ApiErrorType> createFuture = ConsumerService.createConsumer();
         createFuture.then(createResult -> {
             if (createResult != ApiErrorType.None) {
-                Log.e(TAG, "CreateConsumer failed: " + createResult);
+                AppAmbitLogger.e(TAG, "CreateConsumer failed: " + createResult);
                 finishTokenOperation(true);
                 return;
             }
-            Log.d(TAG, "Consumer successfully created, requesting token...");
+            AppAmbitLogger.d(TAG, "Consumer successfully created, requesting token...");
             final AppAmbitTaskFuture<ApiErrorType> ft = api.GetNewToken();
             ft.then(res -> {
                 boolean ok = (res == ApiErrorType.None);
-                Log.d(TAG, "GetNewToken after create finished: " + res);
+                AppAmbitLogger.d(TAG, "GetNewToken after create finished: " + res);
                 finishTokenOperation(ok);
             });
             ft.onError(err -> {
-                Log.e(TAG, "GetNewToken after create error", err);
+                AppAmbitLogger.e(TAG, "GetNewToken after create error", err);
                 finishTokenOperation(true);
             });
         });
         createFuture.onError(err -> {
-            Log.e(TAG, "CreateConsumer error", err);
+            AppAmbitLogger.e(TAG, "CreateConsumer error", err);
             finishTokenOperation(true);
         });
     }

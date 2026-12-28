@@ -1,12 +1,11 @@
 package com.appambit.sdk;
 
-import android.util.Log;
-
 import com.appambit.sdk.enums.ApiErrorType;
 import com.appambit.sdk.models.responses.ApiResult;
 import com.appambit.sdk.services.endpoints.CmsEndpoint;
 import com.appambit.sdk.services.interfaces.ApiService;
 import com.appambit.sdk.services.interfaces.ICmsQuery;
+import com.appambit.sdk.utils.AppAmbitLogger;
 import com.appambit.sdk.utils.AppAmbitTaskFuture;
 import com.appambit.sdk.utils.JsonDeserializer;
 
@@ -177,7 +176,7 @@ public class CmsQuery<T> implements ICmsQuery<T> {
                 List<T> items = parseResponse(result.data);
                 future.complete(items);
             } catch (Exception e) {
-                Log.e(TAG, "Error in getList for: " + contentType, e);
+                AppAmbitLogger.e(TAG, "Error in getList for: " + contentType, e);
                 future.fail(e);
             }
         });

@@ -1,7 +1,6 @@
 package com.appambit.sdk.models.analytics;
 
-import android.util.Log;
-
+import com.appambit.sdk.utils.AppAmbitLogger;
 import com.appambit.sdk.utils.JsonKey;
 
 import org.json.JSONException;
@@ -28,7 +27,7 @@ public class Event {
                 this.data.put(key, jsonObject.getString(key));
             }
         } catch (JSONException e) {
-            Log.d("EventEntity", e.toString());
+            AppAmbitLogger.d("EventEntity", e.toString());
         }
         return this.data;
     }
@@ -41,7 +40,7 @@ public class Event {
                 jsonObject.put(entry.getKey(), entry.getValue());
             }
         } catch (JSONException e) {
-            Log.d("EventEntity", e.toString());
+            AppAmbitLogger.d("EventEntity", e.toString());
         }
         this.dataJson = jsonObject.toString();
     }
@@ -58,7 +57,7 @@ public class Event {
                 this.data.put(key, jsonObject.getString(key));
             }
         } catch (JSONException e) {
-            Log.d("EventEntity", e.toString());
+            AppAmbitLogger.d("EventEntity", e.toString());
         }
         this.dataJson = dataJson;
     }

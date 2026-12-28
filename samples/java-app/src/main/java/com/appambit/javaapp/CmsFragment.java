@@ -153,11 +153,7 @@ public class CmsFragment extends Fragment {
 
     private void loadPosts(ICmsQuery<CmsExampleModel> query) {
         query.getList()
-             .then(posts -> {
-                 if (posts != null && !posts.isEmpty()) {
-                     adapter.updatePosts(posts);
-                 }
-             })
+             .then(posts -> adapter.updatePosts(posts != null ? posts : new java.util.ArrayList<>()))
              .onError(error -> {
                  if (getContext() != null) {
                      android.widget.Toast.makeText(getContext(), "Error: " + error.getMessage(), android.widget.Toast.LENGTH_SHORT).show();

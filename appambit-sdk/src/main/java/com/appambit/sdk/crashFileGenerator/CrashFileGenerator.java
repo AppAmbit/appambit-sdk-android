@@ -24,6 +24,11 @@ public class CrashFileGenerator {
 
     @NonNull
     public static String generateCrashLog(Context context, @NonNull Exception ex) {
+        return generateCrashLog(context, (Throwable) ex);
+    }
+
+    @NonNull
+    public static String generateCrashLog(Context context, @NonNull Throwable ex) {
         StringBuilder log = new StringBuilder();
         String deviceId = mStorable.getDeviceId();
         // Header
@@ -33,6 +38,7 @@ public class CrashFileGenerator {
 
         // Exception Stack Trace
         log.append("Android Exception Stack:\n");
+        log.append(ex).append("\n");
         log.append(Arrays.toString(ex.getStackTrace()));
 
         log.append("\n");

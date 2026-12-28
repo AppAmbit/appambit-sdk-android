@@ -1,7 +1,6 @@
 package com.appambit.sdk;
 
 import android.content.pm.PackageInfo;
-import android.util.Log;
 
 import androidx.annotation.NonNull;
 
@@ -14,6 +13,7 @@ import com.appambit.sdk.models.responses.ApiResult;
 import com.appambit.sdk.services.endpoints.LogEndpoint;
 import com.appambit.sdk.services.interfaces.ApiService;
 import com.appambit.sdk.services.interfaces.Storable;
+import com.appambit.sdk.utils.AppAmbitLogger;
 import com.appambit.sdk.utils.AppAmbitTaskFuture;
 import com.appambit.sdk.utils.DateUtils;
 import com.appambit.sdk.utils.PackageInfoHelper;
@@ -102,14 +102,14 @@ class Logging {
 
                     if (logResponse == null || logResponse.errorType != ApiErrorType.None) {
                         storeLogInDb(log);
-                        appAmbitTaskFuture.then(result -> android.util.Log.d(TAG, "Log event stored in database: " + log.getMessage()));
+                        appAmbitTaskFuture.then(result -> AppAmbitLogger.d(TAG, "Log event stored in database: " + log.getMessage()));
                     }
                 } catch (Exception ex) {
-                    appAmbitTaskFuture.onError(error -> android.util.Log.d(TAG, "Error sending log event - Api: " + ex.getMessage()));
+                    appAmbitTaskFuture.onError(error -> AppAmbitLogger.d(TAG, "Error sending log event - Api: " + ex.getMessage()));
                 }
             });
         } catch (Exception e) {
-            Log.d(TAG, e.getMessage());
+            AppAmbitLogger.d(TAG, e.getMessage());
         }
 
     }
@@ -117,7 +117,7 @@ class Logging {
     private static void storeLogInDb(@NonNull LogEntity log) {
         mExecutor.execute(() -> {
             mStorable.putLogEvent(log);
-            android.util.Log.d(TAG, "Log event stored in database");
+            AppAmbitLogger.d(TAG, "Log event stored in database");
         });
     }
 
