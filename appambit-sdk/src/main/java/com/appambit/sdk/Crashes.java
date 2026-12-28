@@ -4,7 +4,6 @@ import static com.appambit.sdk.utils.StringValidation.isUIntNumber;
 
 import android.content.Context;
 import android.content.pm.PackageInfo;
-import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -18,6 +17,7 @@ import com.appambit.sdk.models.responses.ApiResult;
 import com.appambit.sdk.services.endpoints.LogBatchEndpoint;
 import com.appambit.sdk.services.interfaces.ApiService;
 import com.appambit.sdk.services.interfaces.Storable;
+import com.appambit.sdk.utils.AppAmbitLogger;
 import com.appambit.sdk.utils.AppAmbitTaskFuture;
 import com.appambit.sdk.utils.DateUtils;
 import com.appambit.sdk.utils.PackageInfoHelper;
@@ -56,7 +56,7 @@ public class Crashes {
             try {
                 List<LogEntity> logs = mStorable.getOldest100Logs();
                 if (logs.isEmpty()) {
-                    Log.d(TAG, "No logs to send");
+                    AppAmbitLogger.d(TAG, "No logs to send");
                     return;
                 }
                 LogBatch logBatch = new LogBatch();
@@ -65,19 +65,19 @@ public class Crashes {
                 ApiResult<LogResponse> logResponse = apiService.executeRequest(logBatchEndpoint, LogResponse.class);
 
                 if(logResponse.errorType != ApiErrorType.None) {
-                    Log.d(TAG, "Error sending logs: " + logResponse.errorType);
+                    AppAmbitLogger.d(TAG, "Error sending logs: " + logResponse.errorType);
                 }else {
-                    Log.d(TAG, "Logs sent successfully: " + logResponse.data.getMessage());
+                    AppAmbitLogger.d(TAG, "Logs sent successfully: " + logResponse.data.getMessage());
                     if (!logs.isEmpty()) {
                         AppAmbitTaskFuture<Void> deleteFuture = deleteLogs(logs);
                         deleteFuture.complete(null);
-                        deleteFuture.then(result -> Log.d(TAG, "Logs deleted successfully"));
-                        deleteFuture.onError(error -> Log.e(TAG, "Error deleting logs", error));
+                        deleteFuture.then(result -> AppAmbitLogger.d(TAG, "Logs deleted successfully"));
+                        deleteFuture.onError(error -> AppAmbitLogger.e(TAG, "Error deleting logs", error));
                     }
                 }
 
             } catch (Exception ex) {
-                Log.e(TAG, "Error to process Logs", ex);
+                AppAmbitLogger.e(TAG, "Error to process Logs", ex);
             }
         });
     }
@@ -106,7 +106,7 @@ public class Crashes {
                     return;
                 }
 
-                Log.d(TAG, "Debug Count of Crashes: " + crashFiles.length);
+                AppAmbitLogger.d(TAG, "Debug Count of Crashes: " + crashFiles.length);
                 CrashHandler.setCrashFlag(context, true);
 
                 List<ExceptionInfo> exceptionInfos = new ArrayList<>();
@@ -120,9 +120,9 @@ public class Crashes {
                 }
 
                 storeBatchCrashesLog(context, exceptionInfos);
-                Log.d(TAG, "Sending crash batch: " + exceptionInfos.size() + " items");
+                AppAmbitLogger.d(TAG, "Sending crash batch: " + exceptionInfos.size() + " items");
             } catch (InterruptedException e) {
-                Log.d(TAG, "Semaphore interrupted " + e);
+                AppAmbitLogger.d(TAG, "Semaphore interrupted " + e);
             } finally {
                 ensureFileLocked.release();
             }
@@ -130,7 +130,7 @@ public class Crashes {
     }
 
     public static void storeBatchCrashesLog(Context context, @NonNull List<ExceptionInfo> crashList) {
-        Log.d(TAG, "Debug Storing in DB Crashes Batches");
+        AppAmbitLogger.d(TAG, "Debug Storing in DB Crashes Batches");
         AppAmbitTaskFuture<Void> appAmbitTaskFuture = new AppAmbitTaskFuture<>();
         for(ExceptionInfo crash : crashList) {
             try {
@@ -150,19 +150,19 @@ public class Crashes {
                     return;
                 }
                 mStorable.putLogEvent(logEntity);
-                Log.d(TAG, "Stored crash log");
+                AppAmbitLogger.d(TAG, "Stored crash log");
             } catch (Exception e) {
-                Log.d(TAG, "Debug exception: " + e);
+                AppAmbitLogger.d(TAG, "Debug exception: " + e);
                 appAmbitTaskFuture.fail(e);
             }
         }
         appAmbitTaskFuture.complete(null);
         appAmbitTaskFuture.then(result -> {
-            Log.d(TAG, "All crash logs stored successfully");
+            AppAmbitLogger.d(TAG, "All crash logs stored successfully");
             deleteCrashes(context);
         });
 
-        appAmbitTaskFuture.onError(error -> Log.e(TAG, "Error while storing crash logs", error));
+        appAmbitTaskFuture.onError(error -> AppAmbitLogger.e(TAG, "Error while storing crash logs", error));
     }
 
     public static void logError(String message) {
@@ -221,12 +221,12 @@ public class Crashes {
 
         for (File crashFile : crashFiles) {
             if (crashFile.delete()) {
-                Log.d(TAG, "Deleted crash file: " + crashFile.getName());
+                AppAmbitLogger.d(TAG, "Deleted crash file: " + crashFile.getName());
             } else {
-                Log.d(TAG, "Failed to delete crash file: " + crashFile.getName());
+                AppAmbitLogger.d(TAG, "Failed to delete crash file: " + crashFile.getName());
             }
         }
-        Log.d(TAG, "All crash files deleted");
+        AppAmbitLogger.d(TAG, "All crash files deleted");
     }
 
     @Nullable
@@ -246,7 +246,7 @@ public class Crashes {
             return ExceptionInfo.fromJson(jsonObject);
 
         } catch (Exception e) {
-            Log.d(TAG, "Error reading file " + e);
+            AppAmbitLogger.d(TAG, "Error reading file " + e);
             return null;
         }
     }

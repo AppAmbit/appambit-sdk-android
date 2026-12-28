@@ -3,9 +3,9 @@ package com.appambit.sdk;
 import static com.appambit.sdk.AppConstants.DID_APP_CRASH;
 import static com.appambit.sdk.utils.JsonConvertUtils.toJson;
 import android.content.Context;
-import android.util.Log;
 import androidx.annotation.NonNull;
 import com.appambit.sdk.models.logs.ExceptionInfo;
+import com.appambit.sdk.utils.AppAmbitLogger;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.FileWriter;
@@ -28,17 +28,13 @@ public class CrashHandler implements Thread.UncaughtExceptionHandler {
     public static void initialize(Context context) {
         CrashHandler crashHandler = new CrashHandler(context);
         Thread.setDefaultUncaughtExceptionHandler(crashHandler);
-        Log.d(TAG, "Crash handler installed successfully");
+        AppAmbitLogger.d(TAG, "Crash handler installed successfully");
     }
 
     @Override
     public void uncaughtException(@NonNull Thread thread, @NonNull Throwable throwable) {
         try {
-            Exception exception = (throwable instanceof Exception)
-                    ? (Exception) throwable
-                    : new Exception(throwable);
-
-            ExceptionInfo exceptionInfo = ExceptionInfo.fromException(context, exception);
+            ExceptionInfo exceptionInfo = ExceptionInfo.fromThrowable(context, throwable);
 
             if(!Analytics.isManualSessionEnabled()) {
                 SessionManager.saveEndSession();
@@ -51,10 +47,10 @@ public class CrashHandler implements Thread.UncaughtExceptionHandler {
             saveCrashToFileJson(context, exceptionInfo);
 
             createCrashFlag(context);
-            Log.e(TAG, "Crash detected and saved", throwable);
+            AppAmbitLogger.e(TAG, "Crash detected and saved", throwable);
 
         } catch (Exception e) {
-            Log.e(TAG, "Error saving crash information", e);
+            AppAmbitLogger.e(TAG, "Error saving crash information", e);
         } finally {
             if (defaultHandler != null) {
                 defaultHandler.uncaughtException(thread, throwable);
@@ -68,15 +64,15 @@ public class CrashHandler implements Thread.UncaughtExceptionHandler {
             File crashFile = new File(context.getFilesDir(), "crash_" + timeStamp + ".json");
 
             String json = toJson(info);
-            Log.d(TAG, "JSON: " + json);
+            AppAmbitLogger.d(TAG, "JSON: " + json);
             try (FileWriter writer = new FileWriter(crashFile)) {
                 writer.write(json);
             }
 
-            Log.d(TAG, "Crash JSON saved in: " + crashFile.getAbsolutePath());
+            AppAmbitLogger.d(TAG, "Crash JSON saved in: " + crashFile.getAbsolutePath());
 
         } catch (Exception e) {
-            Log.e(TAG, "Error saving crash information to file", e);
+            AppAmbitLogger.e(TAG, "Error saving crash information to file", e);
         }
     }
 
@@ -100,7 +96,7 @@ public class CrashHandler implements Thread.UncaughtExceptionHandler {
             fos.write("".getBytes());
             fos.close();
         } catch (IOException e) {
-            Log.e(TAG, "Error creating crash flag file", e);
+            AppAmbitLogger.e(TAG, "Error creating crash flag file", e);
         }
     }
 
@@ -124,7 +120,7 @@ public class CrashHandler implements Thread.UncaughtExceptionHandler {
         File crashFile = getCrashFile(context);
         if (crashFile.exists()) {
             crashFile.delete();
-            Log.d(TAG, "Crash file cleared");
+            AppAmbitLogger.d(TAG, "Crash file cleared");
         }
     }
 

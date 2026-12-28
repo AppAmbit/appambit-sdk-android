@@ -1,7 +1,5 @@
 package com.appambit.sdk;
 
-import android.util.Log;
-
 import androidx.annotation.Nullable;
 
 import com.appambit.sdk.enums.ApiErrorType;
@@ -14,6 +12,7 @@ import com.appambit.sdk.services.endpoints.BreadcrumbEndpoint;
 import com.appambit.sdk.services.endpoints.BreadcrumbsBatchEndpoint;
 import com.appambit.sdk.services.interfaces.ApiService;
 import com.appambit.sdk.services.interfaces.Storable;
+import com.appambit.sdk.utils.AppAmbitLogger;
 import com.appambit.sdk.utils.AppAmbitTaskFuture;
 import com.appambit.sdk.utils.DateUtils;
 import com.appambit.sdk.utils.FileUtils;
@@ -52,45 +51,45 @@ public class BreadcrumbManager {
         if (isDuplicate(name))
             return;
         BreadcrumbEntity entity = createEntity(name);
-        Log.d(TAG, "[DEBUG] addAsync: '" + name + "' streamCrashSessionsOnly=" + streamCrashSessionsOnly);
+        AppAmbitLogger.d(TAG, "[DEBUG] addAsync: '" + name + "' streamCrashSessionsOnly=" + streamCrashSessionsOnly);
         if (streamCrashSessionsOnly) {
             BreadcrumbData data = BreadcrumbMappings.toData(entity);
             List<BreadcrumbData> saved = FileUtils.getSaveJsonArray(BreadcrumbsConstants.fileName, data,
                     BreadcrumbData.class);
-            Log.d(TAG, "[DEBUG] addAsync: SAVED TO JSON (crash-only): '" + name + "' total=" + saved.size());
+            AppAmbitLogger.d(TAG, "[DEBUG] addAsync: SAVED TO JSON (crash-only): '" + name + "' total=" + saved.size());
         } else {
             AppAmbitTaskFuture<Void> send = sendBreadcrumbEndpoint(entity);
-            send.then(r -> Log.d(TAG, "Send breadcrumbs"));
-            send.onError(error -> Log.d(TAG, "Error to Send breadcrumbs"));
+            send.then(r -> AppAmbitLogger.d(TAG, "Send breadcrumbs"));
+            send.onError(error -> AppAmbitLogger.d(TAG, "Error to Send breadcrumbs"));
         }
     }
 
     public static void saveToFile(String name) {
         if (mExecutorService == null) {
-            Log.d(TAG, "saveToFile skipped: BreadcrumbManager is not initialized yet");
+            AppAmbitLogger.d(TAG, "saveToFile skipped: BreadcrumbManager is not initialized yet");
             return;
         }
         mExecutorService.execute(() -> {
             try {
-                Log.d(TAG, "Got to save breadcrumbs: " + name);
+                AppAmbitLogger.d(TAG, "Got to save breadcrumbs: " + name);
                 if (isDuplicate(name))
                     return;
                 BreadcrumbData data = BreadcrumbMappings.toData(createEntity(name));
                 FileUtils.getSaveJsonArray(BreadcrumbsConstants.fileName, data, BreadcrumbData.class);
             } catch (Throwable t) {
-                Log.d(TAG, "SaveToFile error: " + t.getMessage());
+                AppAmbitLogger.d(TAG, "SaveToFile error: " + t.getMessage());
             }
         });
     }
 
     public static void loadBreadcrumbsFromFile() {
-        Log.d(TAG,
+        AppAmbitLogger.d(TAG,
                 "[DEBUG] loadBreadcrumbsFromFile: LOADING TO DB, streamCrashSessionsOnly=" + streamCrashSessionsOnly);
         try {
             List<BreadcrumbData> files = FileUtils.getSaveJsonArray(BreadcrumbsConstants.fileName,
                     BreadcrumbData.class);
             List<BreadcrumbData> notSent = new ArrayList<>();
-            Log.d(TAG, "[DEBUG] loadBreadcrumbsFromFile: found " + files.size() + " breadcrumbs in JSON");
+            AppAmbitLogger.d(TAG, "[DEBUG] loadBreadcrumbsFromFile: found " + files.size() + " breadcrumbs in JSON");
             if (files.isEmpty())
                 return;
             for (BreadcrumbData item : files) {
@@ -104,10 +103,10 @@ public class BreadcrumbManager {
                     notSent.add(item);
                 }
             }
-            Log.d(TAG, "[DEBUG] loadBreadcrumbsFromFile: loaded " + (files.size() - notSent.size()) + " to DB");
+            AppAmbitLogger.d(TAG, "[DEBUG] loadBreadcrumbsFromFile: loaded " + (files.size() - notSent.size()) + " to DB");
             FileUtils.updateJsonArray(BreadcrumbsConstants.fileName, notSent);
         } catch (Throwable t) {
-            Log.d(TAG, t.toString());
+            AppAmbitLogger.d(TAG, t.toString());
         }
     }
 
@@ -142,7 +141,7 @@ public class BreadcrumbManager {
                     FileUtils.updateJsonArray(BreadcrumbsConstants.fileName, notSent);
                 }
             } catch (Throwable t) {
-                Log.d(TAG, t.toString());
+                AppAmbitLogger.d(TAG, t.toString());
             } finally {
                 if (onComplete != null) {
                     try {
@@ -156,7 +155,7 @@ public class BreadcrumbManager {
 
     public static void clearAllCachedBreadcrumbs(@Nullable Runnable completion) {
         FileUtils.updateJsonArray(BreadcrumbsConstants.fileName, new ArrayList<BreadcrumbData>());
-        Log.d(TAG, "Breadcrumbs disk cache cleared (no crash detected)");
+        AppAmbitLogger.d(TAG, "Breadcrumbs disk cache cleared (no crash detected)");
         if (completion != null) {
             try {
                 completion.run();
@@ -166,7 +165,7 @@ public class BreadcrumbManager {
     }
 
     public static void sendBatchBreadcrumbs() {
-        Log.d(TAG, "[DEBUG] sendBatchBreadcrumbs CALLED, streamCrashSessionsOnly=" + streamCrashSessionsOnly);
+        AppAmbitLogger.d(TAG, "[DEBUG] sendBatchBreadcrumbs CALLED, streamCrashSessionsOnly=" + streamCrashSessionsOnly);
         if (mApiService == null || mExecutorService == null || mStorageService == null)
             return;
         synchronized (SEND_LOCK) {
@@ -184,25 +183,25 @@ public class BreadcrumbManager {
                 AppAmbitTaskFuture<ApiResult<BatchResponse>> batchFuture = sendBatchEndpoint(items);
                 batchFuture.then(result -> {
                     if (result == null || result.errorType != ApiErrorType.None) {
-                        Log.d(TAG, "Batch not sent (kept for retry). ErrorType="
+                        AppAmbitLogger.d(TAG, "Batch not sent (kept for retry). ErrorType="
                                 + (result != null ? result.errorType : "null"));
                         finishSend();
                         return;
                     }
                     try {
                         mStorageService.deleteBreadcrumbs(items);
-                        Log.d(TAG, "Finished Breadcrumbs Batch");
+                        AppAmbitLogger.d(TAG, "Finished Breadcrumbs Batch");
                     } catch (Throwable t) {
-                        Log.d(TAG, "Error deleting sent breadcrumbs: " + t.getMessage());
+                        AppAmbitLogger.d(TAG, "Error deleting sent breadcrumbs: " + t.getMessage());
                     }
                     finishSend();
                 });
                 batchFuture.onError(error -> {
-                    Log.d(TAG, "SendPending batch error: " + error.getMessage());
+                    AppAmbitLogger.d(TAG, "SendPending batch error: " + error.getMessage());
                     finishSend();
                 });
             } catch (Throwable t) {
-                Log.d(TAG, "SendPending unexpected error: " + t.getMessage());
+                AppAmbitLogger.d(TAG, "SendPending unexpected error: " + t.getMessage());
                 finishSend();
             }
         });

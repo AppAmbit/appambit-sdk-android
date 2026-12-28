@@ -5,7 +5,10 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import com.appambit.sdk.Analytics
+import com.appambit.sdk.CrashHandler
 import com.appambit.sdk.Crashes
+import com.appambit.sdk.crashFileGenerator.CrashFileGenerator
 import com.appambit.sdk.ServiceLocator
 import com.appambit.sdk.SessionManager
 import com.appambit.sdk.enums.ApiErrorType
@@ -26,6 +29,7 @@ import com.appambit.sdk.services.interfaces.ApiService
 import com.appambit.sdk.services.interfaces.AppInfoService
 import com.appambit.sdk.services.interfaces.IEndpoint
 import com.appambit.sdk.services.interfaces.Storable
+import com.appambit.sdk.utils.AppAmbitLogger
 import com.appambit.sdk.utils.AppAmbitTaskFuture
 import com.appambit.sdk.utils.DateUtils
 import io.mockk.MockKAnnotations
@@ -244,6 +248,115 @@ class CrashesTest {
         // Then
         assertTrue(fakeStorable.logs.isEmpty())
         assertEquals(1, fakeApiService.requestCount)
+    }
+
+    @Test
+    fun `exception info keeps the grouping message and uses the top frame file`() {
+        initializeSdk()
+        mockkStatic(CrashFileGenerator::class)
+        every { CrashFileGenerator.generateCrashLog(any(), any<Throwable>()) } returns "crash-log"
+
+        val ex = IllegalStateException("cart is empty").apply {
+            stackTrace = arrayOf(
+                StackTraceElement("com.example.Screen", "render", "Screen.kt", 42),
+                StackTraceElement("com.example.App", "main", "App.kt", 7)
+            )
+        }
+
+        val info = ExceptionInfo.fromException(context, ex)
+
+        assertEquals("com.example.Screen", info.message)
+        assertEquals("Screen.kt", info.fileNameFromStackTrace)
+        assertEquals("com.example.Screen", info.classFullName)
+        assertEquals(42L, info.lineNumberFromStackTrace)
+        assertEquals("java.lang.IllegalStateException", info.type)
+        assertEquals(
+            "java.lang.IllegalStateException: cart is empty\n" +
+                "[com.example.Screen.render(Screen.kt:42), com.example.App.main(App.kt:7)]",
+            info.stackTrace
+        )
+        unmockkStatic(CrashFileGenerator::class)
+    }
+
+    @Test
+    fun `exception info survives an empty stack and a null message`() {
+        initializeSdk()
+        mockkStatic(CrashFileGenerator::class)
+        every { CrashFileGenerator.generateCrashLog(any(), any<Throwable>()) } returns "crash-log"
+
+        val info = ExceptionInfo.fromException(context, RuntimeException().apply { stackTrace = emptyArray() })
+
+        assertEquals("java.lang.RuntimeException", info.message)
+        assertEquals("java.lang.RuntimeException", info.classFullName)
+        assertEquals("UnknownFileName", info.fileNameFromStackTrace)
+        assertEquals(0L, info.lineNumberFromStackTrace)
+        assertEquals("java.lang.RuntimeException\n[]", info.stackTrace)
+        unmockkStatic(CrashFileGenerator::class)
+    }
+
+    @Test
+    fun `uncaught Error is reported with its real type, message and frames`() {
+        initializeSdk()
+        setStaticField(Analytics::class.java, "isManualSessionEnabled", true)
+        mockkStatic(CrashFileGenerator::class)
+        every { CrashFileGenerator.generateCrashLog(any(), any<Throwable>()) } returns "crash-log"
+        mockkStatic(ExceptionInfo::class)
+        var captured: ExceptionInfo? = null
+        every { ExceptionInfo.fromThrowable(any(), any()) } answers {
+            (callOriginal() as ExceptionInfo).also { captured = it }
+        }
+
+        val error = StackOverflowError("stack size 8188KB").apply {
+            stackTrace = arrayOf(StackTraceElement("com.example.Tree", "walk", "Tree.kt", 17))
+        }
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler(null)
+        try {
+            CrashHandler(context).uncaughtException(Thread.currentThread(), error)
+        } finally {
+            Thread.setDefaultUncaughtExceptionHandler(previous)
+            setStaticField(Analytics::class.java, "isManualSessionEnabled", false)
+            unmockkStatic(ExceptionInfo::class)
+            unmockkStatic(CrashFileGenerator::class)
+        }
+
+        val info = captured!!
+        assertEquals("com.example.Tree", info.message)
+        assertEquals("Tree.kt", info.fileNameFromStackTrace)
+        assertEquals(17L, info.lineNumberFromStackTrace)
+        assertEquals("java.lang.StackOverflowError", info.type)
+        assertEquals(
+            "java.lang.StackOverflowError: stack size 8188KB\n[com.example.Tree.walk(Tree.kt:17)]",
+            info.stackTrace
+        )
+    }
+
+    @Test
+    fun `stack traces longer than the backend limit are truncated`() {
+        val log = LogEntity()
+
+        log.stackTrace = "x".repeat(70_000)
+        assertEquals(65_535, log.stackTrace.length)
+
+        log.stackTrace = "short"
+        assertEquals("short", log.stackTrace)
+    }
+
+    @Test
+    fun `failed task without onError is logged and still reaches a late onError`() {
+        setStaticField(AppAmbitLogger::class.java, "enabled", true)
+        val future = AppAmbitTaskFuture<String>()
+        var received: Throwable? = null
+
+        try {
+            future.fail(IllegalStateException("nobody listening"))
+            future.onError { received = it }
+        } finally {
+            setStaticField(AppAmbitLogger::class.java, "enabled", false)
+        }
+
+        io.mockk.verify { Log.w("AppAmbitTaskFuture", match<String> { it.contains("nobody listening") }) }
+        assertEquals("nobody listening", received?.message)
     }
 
     private fun ensureSession(storable: Storable) {

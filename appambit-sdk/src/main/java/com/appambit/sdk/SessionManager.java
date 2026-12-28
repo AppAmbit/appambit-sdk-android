@@ -3,7 +3,6 @@ package com.appambit.sdk;
 import static com.appambit.sdk.AppAmbit.safeRun;
 import static com.appambit.sdk.utils.FileUtils.deleteSingleObject;
 import static com.appambit.sdk.utils.StringValidation.isUIntNumber;
-import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import com.appambit.sdk.models.analytics.SessionPayload;
@@ -19,6 +18,7 @@ import com.appambit.sdk.services.endpoints.SessionBatchEndpoint;
 import com.appambit.sdk.services.endpoints.StartSessionEndpoint;
 import com.appambit.sdk.services.interfaces.ApiService;
 import com.appambit.sdk.services.interfaces.Storable;
+import com.appambit.sdk.utils.AppAmbitLogger;
 import com.appambit.sdk.utils.AppAmbitTaskFuture;
 import com.appambit.sdk.utils.DateUtils;
 import com.appambit.sdk.utils.FileUtils;
@@ -51,18 +51,18 @@ public class SessionManager {
     }
 
     public static AppAmbitTaskFuture<String> startSession() {
-        Log.d(TAG, "Start Session Called");
+        AppAmbitLogger.d(TAG, "Start Session Called");
 
         AppAmbitTaskFuture<String> sessionFuture = new AppAmbitTaskFuture<>();
 
         synchronized (SESSION_LOCK) {
             if (isSessionActivate) {
-                Log.d(TAG, "Session already active. Completing future with existing session ID.");
+                AppAmbitLogger.d(TAG, "Session already active. Completing future with existing session ID.");
                 sessionFuture.complete(sessionId);
                 return sessionFuture;
             }
             if (isSessionStarting) {
-                Log.d(TAG, "Session start already in progress, queuing future.");
+                AppAmbitLogger.d(TAG, "Session start already in progress, queuing future.");
                 pendingSessionFutures.add(sessionFuture);
                 return sessionFuture;
             }
@@ -77,11 +77,11 @@ public class SessionManager {
             try {
                 if (result.errorType != ApiErrorType.None || result.data == null) {
                     sessionId = UUID.randomUUID().toString();
-                    Log.d(TAG, "Start Session failed, saving locally. with ID: " + sessionId);
+                    AppAmbitLogger.d(TAG, "Start Session failed, saving locally. with ID: " + sessionId);
                     saveLocallyStartSession(utcNow);
                 } else {
                     sessionId = result.data.getSessionId();
-                    Log.d(TAG, "Start Session successful. Session ID: " + sessionId);
+                    AppAmbitLogger.d(TAG, "Start Session successful. Session ID: " + sessionId);
                 }
                 isSessionActivate = true;
                 completePendingSessionFutures(sessionId);
@@ -93,7 +93,7 @@ public class SessionManager {
 
         apiResponseFuture.onError(error -> {
             try {
-                Log.e(TAG, "Exception during startSession network call, saving locally.", error);
+                AppAmbitLogger.e(TAG, "Exception during startSession network call, saving locally.", error);
                 sessionId = UUID.randomUUID().toString();
                 saveLocallyStartSession(utcNow);
                 isSessionActivate = true;
@@ -121,7 +121,7 @@ public class SessionManager {
 
     public static void endSession() {
         if (!isSessionActivate) {
-            Log.d(TAG, "No active session to end");
+            AppAmbitLogger.d(TAG, "No active session to end");
             return;
         }
 
@@ -160,14 +160,14 @@ public class SessionManager {
             mExecutorService.execute(() -> {
                 try {
                     FileUtils.saveToFile(endSession);
-                    Log.d(TAG, "End session saved locally");
+                    AppAmbitLogger.d(TAG, "End session saved locally");
                 } catch (Exception e) {
-                    Log.d(TAG, e.toString());
+                    AppAmbitLogger.d(TAG, e.toString());
                 }
             });
 
         } catch (Exception ex) {
-            Log.e(TAG, "Error in saveEndSession: " + ex.getMessage(), ex);
+            AppAmbitLogger.e(TAG, "Error in saveEndSession: " + ex.getMessage(), ex);
         }
     }
     
@@ -184,7 +184,7 @@ public class SessionManager {
             if (isSendingBatch) {
                 if (onSuccess != null)
                     sessionWaiters.add(onSuccess);
-                Log.d(TAG, "Session batch already in progress, callback queued");
+                AppAmbitLogger.d(TAG, "Session batch already in progress, callback queued");
                 return;
             }
             isSendingBatch = true;
@@ -192,14 +192,14 @@ public class SessionManager {
                 sessionWaiters.add(onSuccess);
         }
 
-        Log.d(TAG, "Send session batch...");
+        AppAmbitLogger.d(TAG, "Send session batch...");
 
         Runnable batchSessionTask = () -> {
             try {
                 List<SessionBatch> sessions = mStorageService.getOldest100Session();
 
                 if (sessions.isEmpty()) {
-                    Log.d(TAG, "No offline sessions to send");
+                    AppAmbitLogger.d(TAG, "No offline sessions to send");
                     finishSessionOperation(true);
                     return;
                 }
@@ -208,7 +208,7 @@ public class SessionManager {
 
                 response.then(result -> {
                     if (result.errorType != ApiErrorType.None) {
-                        Log.d(TAG, "Unset sessions");
+                        AppAmbitLogger.d(TAG, "Unset sessions");
                         finishSessionOperation(true);
                         return;
                     }
@@ -224,11 +224,11 @@ public class SessionManager {
                 });
 
                 response.onError(error -> {
-                    Log.d(TAG, "Error to Call End Session", error);
+                    AppAmbitLogger.d(TAG, "Error to Call End Session", error);
                     finishSessionOperation(false);
                 });
             } catch (Throwable t) {
-                Log.e(TAG, "Unexpected error in session batch processing", t);
+                AppAmbitLogger.e(TAG, "Unexpected error in session batch processing", t);
                 finishSessionOperation(false);
             }
         };
@@ -246,7 +246,7 @@ public class SessionManager {
 
         mStorageService.putSessionData(sessionData);
         FileUtils.deleteSingleObject(SessionData.class);
-        Log.d(TAG, "Saved end session from file to database");
+        AppAmbitLogger.d(TAG, "Saved end session from file to database");
 
     }
 
@@ -255,7 +255,7 @@ public class SessionManager {
         SessionData unpairedSessions = mStorageService.getUnpairedSessionEnd();
 
         if (unpairedSessions == null) {
-            Log.d(TAG, "No unpaired sessions to send");
+            AppAmbitLogger.d(TAG, "No unpaired sessions to send");
             if (onComplete != null)
                 safeRun(onComplete);
             return;
@@ -265,18 +265,18 @@ public class SessionManager {
 
         response.then(result -> {
             if (result.errorType == ApiErrorType.None) {
-                Log.d(TAG, "Unpaired session sent successfully, deleting " + unpairedSessions.getId());
+                AppAmbitLogger.d(TAG, "Unpaired session sent successfully, deleting " + unpairedSessions.getId());
                 mStorageService.deleteSessionById(unpairedSessions.getId());
             } else {
-                Log.d(TAG, "Failed to send unpaired session, will retry later");
+                AppAmbitLogger.d(TAG, "Failed to send unpaired session, will retry later");
             }
             if (onComplete != null)
                 safeRun(onComplete);
         });
-        Log.d(TAG, "All unpaired sessions sent successfully");
+        AppAmbitLogger.d(TAG, "All unpaired sessions sent successfully");
         if (onComplete != null) safeRun(onComplete);
         response.onError(error -> {
-            Log.d(TAG, "Failed to send unpaired session due to error, will retry later", error);
+            AppAmbitLogger.d(TAG, "Failed to send unpaired session due to error, will retry later", error);
             if (onComplete != null) safeRun(onComplete);
         });
     }
@@ -292,11 +292,11 @@ public class SessionManager {
                 if (result.errorType != ApiErrorType.None) {
                     mStorageService.putSessionData(sessionData);
                 }
-                Log.d(TAG, "Unpaired session sent successfully");
+                AppAmbitLogger.d(TAG, "Unpaired session sent successfully");
             });
 
             response.onError(error -> {
-                Log.d(TAG, "Error to Call End Session");
+                AppAmbitLogger.d(TAG, "Error to Call End Session");
             });
 
         } else {
@@ -306,11 +306,11 @@ public class SessionManager {
                 if (result.errorType != ApiErrorType.None) {
                     mStorageService.putSessionData(sessionData);
                 }
-                Log.d(TAG, "Unpaired session sent successfully");
+                AppAmbitLogger.d(TAG, "Unpaired session sent successfully");
             });
 
             response.onError(error -> {
-                Log.d(TAG, "Error to Call End Session");
+                AppAmbitLogger.d(TAG, "Error to Call End Session");
             });
         }
     }
@@ -328,7 +328,7 @@ public class SessionManager {
 
         response.then(result -> {
             if (result.errorType == ApiErrorType.None) {
-                Log.d(TAG, "Start session sent successfully, deleting " + sessionData.getId());
+                AppAmbitLogger.d(TAG, "Start session sent successfully, deleting " + sessionData.getId());
                 sessionId = result.data.getSessionId();
                 mStorageService.updateSessionIdsForAllTrackingData(sessionData.getId().toString(), sessionId);
                 mStorageService.deleteSessionById(sessionData.getId());
@@ -338,14 +338,14 @@ public class SessionManager {
             }
         });
 
-        response.onError(error -> Log.d(TAG, "Error to Call Start Session"));
+        response.onError(error -> AppAmbitLogger.d(TAG, "Error to Call Start Session"));
     }
 
     private static void updateOfflineSessionsLogsEvents(@NonNull List<SessionBatch> sorted,
             List<SessionBatch> sessions) {
 
         if (sorted.isEmpty()) {
-            Log.d(TAG, "No session batches to send");
+            AppAmbitLogger.d(TAG, "No session batches to send");
             return;
         }
 
@@ -365,7 +365,7 @@ public class SessionManager {
                 assert remoteMatch != null;
                 String remoteId = remoteMatch.getSessionId();
 
-                Log.d(TAG, "Match -> localId: " + localId + " remoteId: " + remoteId);
+                AppAmbitLogger.d(TAG, "Match -> localId: " + localId + " remoteId: " + remoteId);
 
                 mStorageService.updateSessionIdsForAllTrackingData(localId, remoteId);
             }
@@ -373,8 +373,8 @@ public class SessionManager {
         if (!sessions.isEmpty()) {
             AppAmbitTaskFuture<Void> deleteFuture = deleteSessions(sessions);
             deleteFuture.complete(null);
-            deleteFuture.then(result -> Log.d(TAG, "Sessions deleted successfully"));
-            deleteFuture.onError(error -> Log.e(TAG, "Error sessions logs", error));
+            deleteFuture.then(result -> AppAmbitLogger.d(TAG, "Sessions deleted successfully"));
+            deleteFuture.onError(error -> AppAmbitLogger.e(TAG, "Error sessions logs", error));
         }
     }
 
@@ -419,13 +419,13 @@ public class SessionManager {
         response.then(result -> {
             if (result.errorType != ApiErrorType.None) {
                 mStorageService.putSessionData(sessionData);
-                Log.d(TAG, "End Session - saved locally and file deleted");
+                AppAmbitLogger.d(TAG, "End Session - saved locally and file deleted");
             }
             deleteSingleObject(SessionData.class);
         });
 
         response.onError(error -> {
-            Log.d(TAG, "Error to Call End Session");
+            AppAmbitLogger.d(TAG, "Error to Call End Session");
         });
 
     }
@@ -489,7 +489,7 @@ public class SessionManager {
             for (Runnable r : callbacks)
                 safeRun(r);
         } else {
-            Log.d(TAG, "Session batch operation failed; callbacks dropped");
+            AppAmbitLogger.d(TAG, "Session batch operation failed; callbacks dropped");
         }
     }
 

@@ -126,7 +126,7 @@ The SDK is published to Maven Central, so make sure `mavenCentral()` is in your 
 
 ```kotlin
 dependencies {
-    implementation("com.appambit:appambit:1.2.2")
+    implementation("com.appambit:appambit:1.2.3")
 }
 ```
 
@@ -134,7 +134,7 @@ dependencies {
 
 ```gradle
 dependencies {
-    implementation 'com.appambit:appambit:1.2.2'
+    implementation 'com.appambit:appambit:1.2.3'
 }
 ```
 
@@ -158,8 +158,8 @@ Push notifications are delivered over Firebase Cloud Messaging and ship as a sep
 
 ```kotlin
 dependencies {
-    implementation("com.appambit:appambit:1.2.2")
-    implementation("com.appambit:appambit.push.notifications:1.2.2")
+    implementation("com.appambit:appambit:1.2.3")
+    implementation("com.appambit:appambit.push.notifications:1.2.3")
 }
 ```
 
@@ -317,6 +317,8 @@ Cms.content("blog_extended")
 ```
 
 Typed models map JSON field names directly; use `@JsonKey` to map a different wire name. See the R8 note under [Cloud code](#cloud-code).
+
+Only fields marked as filterable or sortable in the content type can be used in filters and `orderBy`. Any other field makes the request fail, and the error reaches `onError`.
 
 ---
 
@@ -487,6 +489,8 @@ No SDK? No problem. Every capability (sessions, events, logs, breadcrumbs, consu
 * **No data in dashboard** → check app key, endpoint, and network access
 * **Gradle dependency not resolving** → confirm `mavenCentral()` is in your repositories, then run `./gradlew clean build`
 * **Crash not appearing** → crashes are sent on next launch
+* **No AppAmbit logs in Logcat** → the SDK only logs when the app is debuggable; release builds print nothing
+* **CMS filter or sort fails** → mark the field as filterable or sortable in the content type
 * **Typed response decodes empty** → add `@JsonKey` / `@DbColumn` or a keep rule, see [Cloud code](#cloud-code)
 * **Push not arriving** → confirm `google-services.json` and that `PushNotifications.start(context)` runs after `AppAmbit.start`
 

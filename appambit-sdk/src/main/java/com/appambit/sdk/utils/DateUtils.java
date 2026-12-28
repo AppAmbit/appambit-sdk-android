@@ -1,6 +1,5 @@
 package com.appambit.sdk.utils;
 
-import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -40,7 +39,7 @@ public class DateUtils {
             isoFormat.setTimeZone(TimeZone.getTimeZone("UTC"));
             return isoFormat.parse(dateStr);
         } catch (Exception e) {
-            Log.e(TAG, "Failed to parse ISO date: " + dateStr, e);
+            AppAmbitLogger.e(TAG, "Failed to parse ISO date: " + dateStr, e);
             return null;
         }
     }
@@ -52,7 +51,7 @@ public class DateUtils {
             isoFormat.setTimeZone(TimeZone.getTimeZone("UTC"));
             return isoFormat.format(date);
         } catch (Exception e) {
-            Log.e(TAG, "Failed to format date to ISO with millis: " + date, e);
+            AppAmbitLogger.e(TAG, "Failed to format date to ISO with millis: " + date, e);
             return "";
         }
     }
@@ -64,7 +63,7 @@ public class DateUtils {
             isoFormat.setTimeZone(TimeZone.getTimeZone("UTC"));
             return isoFormat.format(date);
         } catch (Exception e) {
-            Log.e(TAG, "Failed to format date to ISO without millis: " + date, e);
+            AppAmbitLogger.e(TAG, "Failed to format date to ISO without millis: " + date, e);
             return "";
         }
     }

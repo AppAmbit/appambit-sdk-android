@@ -3,7 +3,6 @@ package com.appambit.sdk.services;
 import static com.appambit.sdk.utils.InternetConnection.hasInternetConnection;
 
 import android.content.Context;
-import android.util.Log;
 
 import androidx.annotation.NonNull;
 
@@ -18,6 +17,7 @@ import com.appambit.sdk.services.interfaces.HttpTransport;
 import com.appambit.sdk.services.interfaces.HttpTransportCredentials;
 import com.appambit.sdk.services.interfaces.HttpTransportResponse;
 import com.appambit.sdk.services.interfaces.IEndpoint;
+import com.appambit.sdk.utils.AppAmbitLogger;
 import com.appambit.sdk.utils.CloudCodeJson;
 import com.appambit.sdk.utils.JsonConvertUtils;
 import com.appambit.sdk.utils.JsonKey;
@@ -93,7 +93,7 @@ public final class OkHttpTransport implements HttpTransport {
                 fullUrl = serializedGetUrl(fullUrl, payload);
             }
 
-            Log.d(TAG, "Full URL: " + fullUrl);
+            AppAmbitLogger.d(TAG, "Full URL: " + fullUrl);
             RequestBody requestBody = requestBody(endpoint, payload);
             Request.Builder requestBuilder = new Request.Builder().url(fullUrl);
             configureHeaders(requestBuilder, endpoint, requestBody);
@@ -112,8 +112,8 @@ public final class OkHttpTransport implements HttpTransport {
             try (Response response = requestClient.newCall(request).execute()) {
                 byte[] body = response.body() == null ? null : response.body().bytes();
                 int statusCode = response.code();
-                Log.d(TAG, "HTTP-Response-Header: " + statusCode + ": " + response.message());
-                Log.d(TAG, "[HTTP-Response-Body] " + loggedResponseBody(endpoint, body));
+                AppAmbitLogger.d(TAG, "HTTP-Response-Header: " + statusCode + ": " + response.message());
+                AppAmbitLogger.d(TAG, "[HTTP-Response-Body] " + loggedResponseBody(endpoint, body));
                 return new HttpTransportResponse(statusCode, body, flattenHeaders(response.headers()), null);
             }
         } catch (Exception error) {
